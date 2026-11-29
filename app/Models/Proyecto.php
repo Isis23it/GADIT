@@ -8,6 +8,7 @@ use Database\Factories\ProyectoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Proyecto extends Model
 {
@@ -41,5 +42,11 @@ class Proyecto extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    /** @return HasMany<Contrato, $this> */
+    public function contratos(): HasMany
+    {
+        return $this->hasMany(Contrato::class);
     }
 }
