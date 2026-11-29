@@ -30,7 +30,7 @@ class Adjunto extends Model
     ];
 
     // shortcut: 'entidad' no se castea a enum para no romper la resolución de morphTo; usar EntidadAdjunto::from($adjunto->entidad) cuando se necesite el enum
-    protected static function bootAdjunto(): void
+    protected static function booted(): void
     {
         // shortcut: si el disco falla silenciosamente el archivo queda huérfano; envolver en transacción al llamarlo desde una Action
         static::deleting(function (self $adjunto): void {
