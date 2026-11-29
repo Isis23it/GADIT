@@ -20,9 +20,7 @@ class Usuario extends Authenticatable
     use Auditable;
 
     /** @use HasFactory<UsuarioFactory> */
-    use HasFactory;
-
-    use Notifiable;
+    use HasFactory, Notifiable;
 
     protected $table = 'usuarios';
 
