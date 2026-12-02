@@ -12,6 +12,8 @@ class FacturaResumen extends VistaSoloLectura
 {
     protected $table = 'v_facturas';
 
+    protected $primaryKey = 'id';
+
     /** @return array<string, string> */
     protected function casts(): array
     {
