@@ -1,6 +1,11 @@
 <?php
 
 use App\Enums\RolUsuario;
+use App\Models\Categoria;
+use App\Models\Cliente;
+use App\Models\Cuenta;
+use App\Models\Persona;
+use App\Models\Proyecto;
 use App\Models\Usuario;
 
 // Fuente de verdad de la matriz de permisos (sección 6 del TDD).
@@ -25,9 +30,12 @@ return [
     ['modulo' => 'tablero', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
 
     // ── Clientes y proyectos ─────────────────────────────────────────────────
-    ['modulo' => 'clientes', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'clientes', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'clientes', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'clientes', 'rol' => RolUsuario::Admin,    'modelo' => Cliente::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'clientes', 'rol' => RolUsuario::Captura,  'modelo' => Cliente::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update'], 'no_puede' => ['delete', 'restore']],
+    ['modulo' => 'clientes', 'rol' => RolUsuario::Consulta, 'modelo' => Cliente::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
+    ['modulo' => 'proyectos', 'rol' => RolUsuario::Admin,    'modelo' => Proyecto::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'proyectos', 'rol' => RolUsuario::Captura,  'modelo' => Proyecto::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update'], 'no_puede' => ['delete', 'restore']],
+    ['modulo' => 'proyectos', 'rol' => RolUsuario::Consulta, 'modelo' => Proyecto::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Contratos, adendas y ajustes ─────────────────────────────────────────
     ['modulo' => 'contratos', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
@@ -60,19 +68,19 @@ return [
     ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
 
     // ── Personas ─────────────────────────────────────────────────────────────
-    ['modulo' => 'personas', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'personas', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'personas', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'personas', 'rol' => RolUsuario::Admin,    'modelo' => Persona::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'personas', 'rol' => RolUsuario::Captura,  'modelo' => Persona::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
+    ['modulo' => 'personas', 'rol' => RolUsuario::Consulta, 'modelo' => Persona::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Categorías ───────────────────────────────────────────────────────────
-    ['modulo' => 'categorias', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'categorias', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'categorias', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'categorias', 'rol' => RolUsuario::Admin,    'modelo' => Categoria::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'categorias', 'rol' => RolUsuario::Captura,  'modelo' => Categoria::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
+    ['modulo' => 'categorias', 'rol' => RolUsuario::Consulta, 'modelo' => Categoria::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Cuentas y saldo inicial ──────────────────────────────────────────────
-    ['modulo' => 'cuentas', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'cuentas', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'cuentas', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'cuentas', 'rol' => RolUsuario::Admin,    'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'cuentas', 'rol' => RolUsuario::Captura,  'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
+    ['modulo' => 'cuentas', 'rol' => RolUsuario::Consulta, 'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Traspasos y estados de cuenta ────────────────────────────────────────
     ['modulo' => 'traspasos', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
