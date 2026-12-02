@@ -8,6 +8,22 @@ use Illuminate\Support\Facades\Auth;
 
 trait Auditable
 {
+    /** Motivo del borrado en curso; solo vive durante eliminarConMotivo() (RF-06). */
+    public ?string $motivoBitacora = null;
+
+    /** Borra de forma lógica y deja el motivo opcional en bitacora.despues.motivo (RF-06). */
+    public function eliminarConMotivo(?string $motivo): ?bool
+    {
+        $motivo = $motivo === null ? null : trim($motivo);
+        $this->motivoBitacora = $motivo === '' ? null : $motivo;
+
+        try {
+            return $this->delete();
+        } finally {
+            $this->motivoBitacora = null;
+        }
+    }
+
     public static function bootAuditable(): void
     {
         static::created(fn ($m) => static::registrarBitacora($m, AccionBitacora::Crear));
@@ -31,7 +47,7 @@ trait Auditable
             ],
             AccionBitacora::Eliminar => [
                 static::filtrarAtributos($model->getAttributes(), $excluidos) ?: null,
-                null,
+                $model->motivoBitacora !== null ? ['motivo' => $model->motivoBitacora] : null,
             ],
         };
 

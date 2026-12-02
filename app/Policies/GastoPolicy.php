@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RolUsuario;
 use App\Models\Gasto;
 use App\Models\Usuario;
 
@@ -11,5 +12,16 @@ class GastoPolicy
     public function view(Usuario $user, Gasto $gasto): bool
     {
         return true;
+    }
+
+    // Eliminar (borrado lógico) y restaurar: solo admin (sección 6, RN-20)
+    public function delete(Usuario $user, Gasto $gasto): bool
+    {
+        return $user->rol === RolUsuario::Admin;
+    }
+
+    public function restore(Usuario $user, Gasto $gasto): bool
+    {
+        return $user->rol === RolUsuario::Admin;
     }
 }
