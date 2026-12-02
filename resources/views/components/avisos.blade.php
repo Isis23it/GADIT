@@ -7,9 +7,14 @@
                 id: this.siguiente++,
                 tipo: detalle.tipo ?? 'exito',
                 mensaje: detalle.mensaje ?? '',
+                enlace: detalle.enlace ?? null,
+                evento: detalle.evento ?? null,
+                datos: detalle.datos ?? {},
             };
             this.avisos.push(aviso);
-            if (aviso.tipo === 'exito') {
+            if (aviso.enlace) {
+                setTimeout(() => this.quitar(aviso.id), 10000);
+            } else if (aviso.tipo === 'exito') {
                 setTimeout(() => this.quitar(aviso.id), 4000);
             }
         },
@@ -32,6 +37,9 @@
             class="pointer-events-auto flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm shadow-sm"
         >
             <span x-text="aviso.mensaje"></span>
+            <template x-if="aviso.enlace">
+                <button type="button" x-on:click="$dispatch(aviso.evento, aviso.datos); quitar(aviso.id)" x-text="aviso.enlace" class="min-h-11 font-medium underline"></button>
+            </template>
             <button type="button" x-on:click="quitar(aviso.id)" aria-label="Cerrar aviso" class="flex min-h-11 min-w-11 items-center justify-center font-medium">✕</button>
         </div>
     </template>

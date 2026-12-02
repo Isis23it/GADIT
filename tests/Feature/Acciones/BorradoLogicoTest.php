@@ -28,3 +28,38 @@ it('RN-20: borrado lógico no elimina el registro físicamente', function () {
     expect(DB::table('gastos')->where('id', $gasto->id)->whereNotNull('deleted_at')->exists())
         ->toBeTrue();
 });
+
+it('RF-06: eliminar con motivo lo guarda en despues.motivo de la bitácora', function () {
+    $gasto = Gasto::factory()->create();
+
+    $gasto->eliminarConMotivo('Captura duplicada');
+
+    $bitacora = Bitacora::where('tabla', 'gastos')
+        ->where('registro_id', $gasto->id)
+        ->where('accion', AccionBitacora::Eliminar)
+        ->first();
+
+    expect($bitacora->despues)->toBe(['motivo' => 'Captura duplicada'])
+        ->and(DB::table('gastos')->where('id', $gasto->id)->whereNotNull('deleted_at')->exists())->toBeTrue();
+});
+
+it('RF-06: sin motivo o con motivo en blanco despues queda nulo', function (?string $motivo) {
+    $gasto = Gasto::factory()->create();
+
+    $gasto->eliminarConMotivo($motivo);
+
+    $bitacora = Bitacora::where('tabla', 'gastos')
+        ->where('registro_id', $gasto->id)
+        ->where('accion', AccionBitacora::Eliminar)
+        ->first();
+
+    expect($bitacora->despues)->toBeNull();
+})->with([[null], ['   '], ['']]);
+
+it('RF-06: el motivo no se queda en el modelo después de borrar', function () {
+    $gasto = Gasto::factory()->create();
+
+    $gasto->eliminarConMotivo('Error de captura');
+
+    expect($gasto->motivoBitacora)->toBeNull();
+});

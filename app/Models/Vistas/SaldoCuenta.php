@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models\Vistas;
+
+use App\Enums\TipoCuenta;
+
+/** Una fila de `v_saldo_cuentas`: «Dónde está el dinero» (RF-60, RN-14). */
+class SaldoCuenta extends VistaSoloLectura
+{
+    protected $table = 'v_saldo_cuentas';
+
+    protected $primaryKey = 'cuenta_id';
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'tipo' => TipoCuenta::class,
+            'saldo_inicial' => 'decimal:2',
+            'fecha_saldo_inicial' => 'date',
+            'entradas' => 'decimal:2',
+            'salidas' => 'decimal:2',
+            'saldo' => 'decimal:2',
+        ];
+    }
+}

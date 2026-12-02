@@ -24,4 +24,15 @@ class GastoPolicy
             RolUsuario::Consulta => false,
         };
     }
+
+    // Eliminar (borrado lógico) y restaurar: solo admin (sección 6, RN-20)
+    public function delete(Usuario $user, Gasto $gasto): bool
+    {
+        return $user->rol === RolUsuario::Admin;
+    }
+
+    public function restore(Usuario $user, Gasto $gasto): bool
+    {
+        return $user->rol === RolUsuario::Admin;
+    }
 }
