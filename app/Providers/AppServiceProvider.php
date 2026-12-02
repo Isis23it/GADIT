@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Adjunto;
 use App\Models\Gasto;
 use App\Models\Usuario;
+use App\Policies\AdjuntoPolicy;
 use App\Policies\GastoPolicy;
 use App\Policies\UsuarioPolicy;
 use Illuminate\Database\Eloquent\Model;
@@ -28,5 +30,6 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Usuario::class, UsuarioPolicy::class);
         Gate::policy(Gasto::class, GastoPolicy::class);
+        Gate::policy(Adjunto::class, AdjuntoPolicy::class);
     }
 }

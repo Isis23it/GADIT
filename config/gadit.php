@@ -9,5 +9,6 @@ return [
     'adjuntos' => [
         'max_kb' => 10240,
         'mimes' => ['pdf', 'xml', 'jpg', 'jpeg', 'png'],
+        'max_por_registro' => 10,
     ],
 ];

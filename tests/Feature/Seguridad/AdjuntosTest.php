@@ -106,3 +106,14 @@ it('SEG-08: el archivo no es accesible desde public/storage', function () {
     // La ruta de disco no sirve el archivo sin autenticación (disco local con serve:true requiere permisos)
     expect($this->get('/storage/'.$adjunto->ruta)->status())->not->toBe(200);
 });
+
+it('RF-34: borrar un adjunto borra su archivo del disco', function () {
+    Storage::fake('local');
+
+    $adjunto = Adjunto::factory()->create();
+    Storage::disk('local')->put($adjunto->ruta, 'contenido');
+
+    $adjunto->delete();
+
+    Storage::disk('local')->assertMissing($adjunto->ruta);
+});

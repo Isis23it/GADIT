@@ -14,6 +14,17 @@ class GastoPolicy
         return true;
     }
 
+    // Editar: admin siempre; captura solo si el gasto no está revisado (sección 6, RN-12).
+    // La columna estatus_revision llega con los modelos de gastos (GAD-69): mientras no exista el atributo es null y no restringe.
+    public function update(Usuario $user, Gasto $gasto): bool
+    {
+        return match ($user->rol) {
+            RolUsuario::Admin => true,
+            RolUsuario::Captura => $gasto->getAttribute('estatus_revision') !== 'revisado',
+            RolUsuario::Consulta => false,
+        };
+    }
+
     // Eliminar (borrado lógico) y restaurar: solo admin (sección 6, RN-20)
     public function delete(Usuario $user, Gasto $gasto): bool
     {
