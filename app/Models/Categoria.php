@@ -7,7 +7,13 @@ use App\Models\Concerns\Auditable;
 use Database\Factories\CategoriaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property GrupoCategoria $grupo
+ * @property bool $activa
+ */
 class Categoria extends Model
 {
     /** @use HasFactory<CategoriaFactory> */
@@ -28,5 +34,11 @@ class Categoria extends Model
             'grupo' => GrupoCategoria::class,
             'activa' => 'boolean',
         ];
+    }
+
+    /** @return HasMany<Gasto, $this> */
+    public function gastos(): HasMany
+    {
+        return $this->hasMany(Gasto::class);
     }
 }
