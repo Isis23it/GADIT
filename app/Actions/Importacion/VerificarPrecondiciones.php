@@ -19,19 +19,19 @@ class VerificarPrecondiciones extends Action
         $faltantes = [];
 
         foreach ($this->cuentasRequeridas() as $nombre) {
-            if (! Cuenta::where('nombre', $nombre)->exists()) {
+            if (! Cuenta::where('nombre', $nombre)->where('activa', true)->exists()) {
                 $faltantes[] = "Cuenta: {$nombre}";
             }
         }
 
         foreach ($this->categoriasRequeridas() as $nombre) {
-            if (! Categoria::where('nombre', $nombre)->exists()) {
+            if (! Categoria::where('nombre', $nombre)->where('activa', true)->exists()) {
                 $faltantes[] = "Categoría: {$nombre}";
             }
         }
 
         foreach ($this->personasRequeridas() as $nombre) {
-            if (! Persona::where('nombre', $nombre)->where('es_socio', true)->exists()) {
+            if (! Persona::where('nombre', $nombre)->where('es_socio', true)->where('activo', true)->exists()) {
                 $faltantes[] = "Persona socio: {$nombre}";
             }
         }
