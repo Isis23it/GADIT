@@ -5,8 +5,16 @@ use App\Livewire\Auth\IniciarSesion;
 use App\Livewire\Auth\MiPerfil;
 use App\Livewire\Auth\OlvideMiContrasena;
 use App\Livewire\Auth\RestablecerContrasena;
+use App\Livewire\Catalogos\Categorias;
+use App\Livewire\Catalogos\Clientes;
+use App\Livewire\Catalogos\Personas;
+use App\Livewire\Catalogos\Proyectos;
 use App\Livewire\Tablero\Tablero;
 use App\Livewire\Usuarios\Usuarios;
+use App\Models\Categoria;
+use App\Models\Cliente;
+use App\Models\Persona;
+use App\Models\Proyecto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +42,10 @@ Route::get('/', fn () => redirect()->route('tablero'))->middleware('auth');
 Route::middleware('auth')->group(function () {
     Route::livewire('/tablero', Tablero::class)->name('tablero');
     Route::livewire('/perfil', MiPerfil::class)->name('perfil');
+    Route::livewire('/clientes', Clientes::class)->name('clientes')->middleware('can:viewAny,'.Cliente::class);
+    Route::livewire('/proyectos', Proyectos::class)->name('proyectos')->middleware('can:viewAny,'.Proyecto::class);
+    Route::livewire('/personas', Personas::class)->name('personas')->middleware('can:viewAny,'.Persona::class);
+    Route::livewire('/categorias', Categorias::class)->name('categorias')->middleware('can:viewAny,'.Categoria::class);
     Route::livewire('/usuarios', Usuarios::class)->name('usuarios')->middleware('can:viewAny,'.Usuario::class);
 
     // RF-34 / SEG-08: adjuntos privados servidos por controlador con política del padre
