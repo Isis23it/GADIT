@@ -76,7 +76,7 @@
                     <p class="text-sm text-gray-700">{{ $cliente->rfc ?? 'Sin RFC' }}</p>
                     <p class="text-sm text-gray-700">{{ $cliente->contacto ?? 'Sin contacto' }}</p>
                     <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-700">
-                        <span>{{ $cliente->proyectos_activos }} proyectos activos</span>
+                        <span>{{ $cliente->proyectos_activos }} {{ $cliente->proyectos_activos === 1 ? 'proyecto activo' : 'proyectos activos' }}</span>
                         <x-insignia :color="$cliente->activo ? 'verde' : 'gris'">{{ $cliente->activo ? 'Activo' : 'Inactivo' }}</x-insignia>
                     </div>
                     <div class="mt-3 flex gap-2">
