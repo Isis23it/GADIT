@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\TipoCuenta;
 use App\Models\Concerns\Auditable;
+use App\Models\Vistas\SaldoCuenta;
 use Database\Factories\CuentaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Cuenta extends Model
 {
@@ -45,5 +47,15 @@ class Cuenta extends Model
     public function persona(): BelongsTo
     {
         return $this->belongsTo(Persona::class);
+    }
+
+    /**
+     * Saldo actual (RN-14): una fila de v_saldo_cuentas.
+     *
+     * @return HasOne<SaldoCuenta, $this>
+     */
+    public function saldo(): HasOne
+    {
+        return $this->hasOne(SaldoCuenta::class, 'cuenta_id');
     }
 }
