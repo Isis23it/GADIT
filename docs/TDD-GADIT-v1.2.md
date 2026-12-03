@@ -561,8 +561,9 @@ Puntos finos:
 
 1. **Detalle del proyecto** (`/proyectos/{id}`): pestañas Resumen (de `v_rentabilidad_proyecto`), Contratos, Facturas, Gastos y Cuentas por pagar, cada una con el listado filtrado por ese proyecto.
 2. **CLABE completa** (RF-24): un botón «Mostrar» la revela y otro «Copiar» la copia; solo para `admin` y `captura`. La aplicación anota en su log quién la mostró y cuándo, sin el valor.
-3. **Saldo inicial** (RF-26): solo el admin lo cambia, con confirmación; el cambio queda en la bitácora (RN-14 y DEC-19).
-4. **Desactivar** aplica RN-24: si hay bloqueo, el mensaje dice por qué.
+3. **Saldo inicial** (RF-26): solo el admin lo cambia, con confirmación; el cambio queda en la bitácora (RN-14 y DEC-19). El aviso dice «Cambiar el saldo inicial o su fecha cambia el saldo actual de esta cuenta, que hoy es $X. ¿Continuar?», con los botones «Volver» y «Sí, cambiar el saldo y guardar». Escribir el mismo importe de otra forma (`1,000` y `1000.00`) no cuenta como cambio.
+4. **Desactivar** aplica RN-24: si hay bloqueo, el mensaje dice por qué. En una cuenta con saldo distinto de 0 dice «No se puede desactivar: la cuenta tiene un saldo de $X. Déjala en $0.00 antes de desactivarla». Los avisos son «Cuenta desactivada» y «Cuenta reactivada».
+5. **Mensajes de validación de Cuentas** (RF-26): «Elige un tipo»; «Escribe el saldo inicial; si no hay, deja 0.00»; «Escribe un importe válido, con hasta 2 decimales. Ejemplo: 1,250.50»; «El saldo inicial no puede pasar de 999,999,999,999.99»; «Indica la fecha del saldo inicial»; «Indica una fecha válida».
 
 ## 11. Especificación funcional: contratos, facturas y cobros
 

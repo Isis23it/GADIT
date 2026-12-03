@@ -11,10 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/**
- *  TipoCuenta $tipo
- *  \Illuminate\Support\Carbon|null $fecha_saldo_inicial
- */
 class Cuenta extends Model
 {
     /** @use HasFactory<CuentaFactory> */
