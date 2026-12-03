@@ -48,7 +48,7 @@ class Persona extends Model
     {
         $motivos = [];
 
-        if (DB::table('v_prestamos')->where('acreedor_id', $this->id)->where('saldo_capital', '>', '0.01')->exists()) {
+        if (DB::table('v_prestamos')->where('acreedor_id', $this->id)->whereRaw('saldo_capital > 0.01')->exists()) {
             $motivos[] = 'tiene préstamos con saldo';
         }
 

@@ -107,7 +107,7 @@ it('RF-22: alias, teléfono y notas vacíos se guardan como nulos y socio queda 
     expect($persona->es_socio)->toBeFalse();
 });
 
-it('RN-24: el nombre es obligatorio, de hasta 120 caracteres y único', function () {
+it('RF-22: el nombre es obligatorio, de hasta 120 caracteres y único', function () {
     $admin = Usuario::factory()->admin()->create();
     Persona::factory()->create(['nombre' => 'Rosa Vega']);
 
@@ -166,7 +166,7 @@ it('RF-22: editar carga la persona, conserva su propio nombre y guarda los cambi
     expect($persona->fresh()->es_socio)->toBeTrue();
 });
 
-it('RF-05: si otra persona modificó el registro, avisa y no guarda', function () {
+it('DEC-12: si otra persona modificó el registro, avisa y no guarda', function () {
     $admin = Usuario::factory()->admin()->create();
     $persona = Persona::factory()->create(['alias' => 'Original']);
 
