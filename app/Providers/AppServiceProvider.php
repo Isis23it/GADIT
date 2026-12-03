@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\Adjunto;
 use App\Models\Categoria;
 use App\Models\Cliente;
+use App\Models\Contrato;
+use App\Models\ContratoAjuste;
 use App\Models\Cuenta;
 use App\Models\Gasto;
 use App\Models\Persona;
@@ -13,6 +15,8 @@ use App\Models\Usuario;
 use App\Policies\AdjuntoPolicy;
 use App\Policies\CategoriaPolicy;
 use App\Policies\ClientePolicy;
+use App\Policies\ContratoAjustePolicy;
+use App\Policies\ContratoPolicy;
 use App\Policies\CuentaPolicy;
 use App\Policies\GastoPolicy;
 use App\Policies\PersonaPolicy;
@@ -46,5 +50,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Persona::class, PersonaPolicy::class);
         Gate::policy(Categoria::class, CategoriaPolicy::class);
         Gate::policy(Cuenta::class, CuentaPolicy::class);
+        Gate::policy(Contrato::class, ContratoPolicy::class);
+        Gate::policy(ContratoAjuste::class, ContratoAjustePolicy::class);
     }
 }
