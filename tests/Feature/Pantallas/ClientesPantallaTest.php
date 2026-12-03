@@ -286,3 +286,18 @@ it('RF-02: abrir «Nuevo» después de editar deja el formulario limpio', functi
         ->assertSet('rfc', null)
         ->assertSet('activo', true);
 });
+
+it('RF-20: en las tarjetas de móvil «proyecto activo» va en singular solo con uno', function () {
+    $admin = Usuario::factory()->admin()->create();
+    $ninguno = Cliente::factory()->create(['nombre' => 'Cliente Cero']);
+    $uno = Cliente::factory()->create(['nombre' => 'Cliente Uno']);
+    $dos = Cliente::factory()->create(['nombre' => 'Cliente Dos']);
+    Proyecto::factory()->create(['cliente_id' => $uno->id, 'estatus' => EstatusProyecto::EnProceso]);
+    Proyecto::factory()->count(2)->create(['cliente_id' => $dos->id, 'estatus' => EstatusProyecto::EnProceso]);
+
+    Livewire::actingAs($admin)->test(Clientes::class)
+        ->assertSee('0 proyectos activos')
+        ->assertSee('1 proyecto activo')
+        ->assertDontSee('1 proyectos activos')
+        ->assertSee('2 proyectos activos');
+});
