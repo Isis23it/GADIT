@@ -33,9 +33,4 @@ class ContratoPolicy
     {
         return $user->rol === RolUsuario::Admin;
     }
-
-    public function restore(Usuario $user, Contrato $contrato): bool
-    {
-        return $user->rol === RolUsuario::Admin;
-    }
 }
