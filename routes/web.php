@@ -5,8 +5,10 @@ use App\Livewire\Auth\IniciarSesion;
 use App\Livewire\Auth\MiPerfil;
 use App\Livewire\Auth\OlvideMiContrasena;
 use App\Livewire\Auth\RestablecerContrasena;
+use App\Livewire\Catalogos\Clientes;
 use App\Livewire\Tablero\Tablero;
 use App\Livewire\Usuarios\Usuarios;
+use App\Models\Cliente;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +36,7 @@ Route::get('/', fn () => redirect()->route('tablero'))->middleware('auth');
 Route::middleware('auth')->group(function () {
     Route::livewire('/tablero', Tablero::class)->name('tablero');
     Route::livewire('/perfil', MiPerfil::class)->name('perfil');
+    Route::livewire('/clientes', Clientes::class)->name('clientes')->middleware('can:viewAny,'.Cliente::class);
     Route::livewire('/usuarios', Usuarios::class)->name('usuarios')->middleware('can:viewAny,'.Usuario::class);
 
     // RF-34 / SEG-08: adjuntos privados servidos por controlador con política del padre
