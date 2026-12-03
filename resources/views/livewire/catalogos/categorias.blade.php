@@ -108,7 +108,7 @@
         <x-listado.paginacion :paginador="$categorias" />
     @endif
 
-    @can('create', \App\Models\Categoria::class)
+    @if (auth()->user()->can('create', \App\Models\Categoria::class) || auth()->user()->can('update', new \App\Models\Categoria))
         <x-modal nombre="categoria" :titulo="$categoriaId ? 'Editar categoría' : 'Nueva categoría'" :descartar="true">
             <x-formulario id="f-categoria" wire:submit="guardar" :error-regla="$errorRegla">
                 @if ($confirmandoGrupo)
@@ -152,5 +152,5 @@
                 @endif
             </x-slot:pie>
         </x-modal>
-    @endcan
+    @endif
 </div>
