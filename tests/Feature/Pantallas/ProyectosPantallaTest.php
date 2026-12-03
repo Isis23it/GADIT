@@ -275,7 +275,7 @@ it('RF-21: un proyecto cuyo cliente ya se desactivó se puede seguir editando', 
     expect($proyecto->fresh()->notas)->toBe('Sigue vivo');
 });
 
-it('RF-05: si otra persona modificó el proyecto, avisa y no guarda', function () {
+it('DEC-12: si otra persona modificó el proyecto, avisa y no guarda', function () {
     $admin = Usuario::factory()->admin()->create();
     $proyecto = Proyecto::factory()->create(['notas' => 'Original']);
 

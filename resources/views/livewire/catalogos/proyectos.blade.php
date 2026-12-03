@@ -39,8 +39,8 @@
                         <x-listado.encabezado columna="estatus" :orden="$ordenActivo" :direccion="$direccion">Estatus</x-listado.encabezado>
                         <x-listado.encabezado columna="inicio" :orden="$ordenActivo" :direccion="$direccion">Inicio</x-listado.encabezado>
                         <x-listado.encabezado columna="fin" :orden="$ordenActivo" :direccion="$direccion">Fin</x-listado.encabezado>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Contratado</th>
-                        <th scope="col" class="px-4 py-3 text-right font-medium">Gastado</th>
+                        <th scope="col" class="px-4 py-3 text-right font-medium">Contratado <span class="font-normal text-gray-500">(sin IVA)</span></th>
+                        <th scope="col" class="px-4 py-3 text-right font-medium">Gastado <span class="font-normal text-gray-500">(con IVA)</span></th>
                         <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
                     </tr>
                 </thead>
@@ -78,7 +78,7 @@
                     <p class="font-semibold text-gray-900">{{ $proyecto->nombre }}</p>
                     <p class="text-sm text-gray-700">{{ $proyecto->codigo ?? 'Sin código' }} · {{ $proyecto->cliente->nombre }}</p>
                     <p class="text-sm text-gray-700">{{ \App\Support\Formato::fecha($proyecto->fecha_inicio) ?: 'Sin inicio' }} – {{ \App\Support\Formato::fecha($proyecto->fecha_fin) ?: 'Sin fin' }}</p>
-                    <p class="text-sm text-gray-700">Contratado {{ \App\Support\Formato::moneda($proyecto->contratado ?? '0.00') }} · Gastado {{ \App\Support\Formato::moneda($proyecto->gastado ?? '0.00') }}</p>
+                    <p class="text-sm text-gray-700">Contratado {{ \App\Support\Formato::moneda($proyecto->contratado ?? '0.00') }} sin IVA · Gastado {{ \App\Support\Formato::moneda($proyecto->gastado ?? '0.00') }} con IVA</p>
                     <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-700">
                         <x-insignia :color="match ($proyecto->estatus->value) { 'terminado' => 'verde', 'suspendido' => 'ambar', default => 'azul' }">{{ $proyecto->estatus->label() }}</x-insignia>
                     </div>
@@ -95,7 +95,7 @@
         <x-listado.paginacion :paginador="$proyectos" />
     @endif
 
-    @can('create', \App\Models\Proyecto::class)
+    @if (auth()->user()->can('create', \App\Models\Proyecto::class) || auth()->user()->can('update', new \App\Models\Proyecto))
         <x-modal nombre="proyecto" :titulo="$proyectoId ? 'Editar proyecto' : 'Nuevo proyecto'" :descartar="true">
             <x-formulario id="f-proyecto" wire:submit="guardar" :error-regla="$errorRegla">
                 <div>
@@ -173,5 +173,5 @@
                 <x-formulario.pie formulario="f-proyecto" :otro="! $proyectoId" />
             </x-slot:pie>
         </x-modal>
-    @endcan
+    @endif
 </div>

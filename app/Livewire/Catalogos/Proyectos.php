@@ -194,6 +194,9 @@ class Proyectos extends Component
         $consulta = Proyecto::query()
             ->with('cliente:id,nombre')
             ->withSum('contratosResumen as contratado', 'contratado')
+            // «rentabilidad» es HasOne (una fila por proyecto, ya precalculada en la vista):
+            // el withSum suma esa única fila a propósito, para traer «gastado» en la misma consulta.
+            // «contratosResumen» sí es HasMany (un contrato por fila), por eso ahí suma de verdad.
             ->withSum('rentabilidad as gastado', 'gastos_con_iva');
 
         $this->aplicarBusqueda($consulta, ['nombre', 'codigo']);
