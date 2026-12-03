@@ -3,10 +3,20 @@
 namespace App\Providers;
 
 use App\Models\Adjunto;
+use App\Models\Categoria;
+use App\Models\Cliente;
+use App\Models\Cuenta;
 use App\Models\Gasto;
+use App\Models\Persona;
+use App\Models\Proyecto;
 use App\Models\Usuario;
 use App\Policies\AdjuntoPolicy;
+use App\Policies\CategoriaPolicy;
+use App\Policies\ClientePolicy;
+use App\Policies\CuentaPolicy;
 use App\Policies\GastoPolicy;
+use App\Policies\PersonaPolicy;
+use App\Policies\ProyectoPolicy;
 use App\Policies\UsuarioPolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -31,5 +41,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Usuario::class, UsuarioPolicy::class);
         Gate::policy(Gasto::class, GastoPolicy::class);
         Gate::policy(Adjunto::class, AdjuntoPolicy::class);
+        Gate::policy(Cliente::class, ClientePolicy::class);
+        Gate::policy(Proyecto::class, ProyectoPolicy::class);
+        Gate::policy(Persona::class, PersonaPolicy::class);
+        Gate::policy(Categoria::class, CategoriaPolicy::class);
+        Gate::policy(Cuenta::class, CuentaPolicy::class);
     }
 }
