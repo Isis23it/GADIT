@@ -12,7 +12,7 @@ use Livewire\Attributes\Locked;
  * El componente que lo use define sus reglas de validación y dos métodos públicos:
  * guardar() y guardarYCapturarOtro(), que llaman a guardarFormulario() con la Action correspondiente.
  */
-trait ConFormulario // @phpstan-ignore trait.unused (primer uso real en GAD-58; hoy solo lo usa el componente de prueba)
+trait ConFormulario
 {
     /** Aviso rojo sobre el formulario con el texto de la sección 7 (RF-03). */
     public ?string $errorRegla = null;
@@ -26,7 +26,7 @@ trait ConFormulario // @phpstan-ignore trait.unused (primer uso real en GAD-58; 
     {
         $this->resetValidation();
         $this->errorRegla = null;
-        $this->actualizadoEn = $registro === null ? null : (string) $registro->updated_at;
+        $this->actualizadoEn = $registro === null ? null : (string) $registro->getAttribute('updated_at');
     }
 
     /**
