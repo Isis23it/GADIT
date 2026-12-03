@@ -92,7 +92,7 @@ it('RF-20: el RFC y el contacto vacíos se guardan como nulos', function () {
     expect($cliente->contacto)->toBeNull();
 });
 
-it('RN-24: el nombre es obligatorio, de hasta 120 caracteres y único', function () {
+it('RF-20: el nombre es obligatorio, de hasta 120 caracteres y único', function () {
     $admin = Usuario::factory()->admin()->create();
     Cliente::factory()->create(['nombre' => 'Peren']);
 
@@ -148,7 +148,7 @@ it('RF-20: editar carga el cliente, conserva su propio nombre y guarda los cambi
     expect($cliente->fresh()->contacto)->toBe('Beto');
 });
 
-it('RF-05: si otra persona modificó el cliente, avisa y no guarda', function () {
+it('DEC-12: si otra persona modificó el cliente, avisa y no guarda', function () {
     $admin = Usuario::factory()->admin()->create();
     $cliente = Cliente::factory()->create(['contacto' => 'Original']);
 
