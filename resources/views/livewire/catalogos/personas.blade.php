@@ -113,7 +113,7 @@
         <x-listado.paginacion :paginador="$personas" />
     @endif
 
-    @can('create', \App\Models\Persona::class)
+    @if (auth()->user()->can('create', \App\Models\Persona::class) || auth()->user()->can('update', new \App\Models\Persona))
         <x-modal nombre="persona" :titulo="$personaId ? 'Editar persona' : 'Nueva persona'" :descartar="true">
             <x-formulario id="f-persona" wire:submit="guardar" :error-regla="$errorRegla">
                 <div>
@@ -165,5 +165,5 @@
                 <x-formulario.pie formulario="f-persona" :otro="! $personaId" />
             </x-slot:pie>
         </x-modal>
-    @endcan
+    @endif
 </div>
