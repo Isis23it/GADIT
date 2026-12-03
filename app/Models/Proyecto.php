@@ -4,12 +4,21 @@ namespace App\Models;
 
 use App\Enums\EstatusProyecto;
 use App\Models\Concerns\Auditable;
+use App\Models\Vistas\ContratoResumen;
+use App\Models\Vistas\RentabilidadProyecto;
 use Database\Factories\ProyectoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property EstatusProyecto $estatus
+ * @property Carbon|null $fecha_inicio
+ * @property Carbon|null $fecha_fin
+ */
 class Proyecto extends Model
 {
     /** @use HasFactory<ProyectoFactory> */
@@ -48,5 +57,17 @@ class Proyecto extends Model
     public function contratos(): HasMany
     {
         return $this->hasMany(Contrato::class);
+    }
+
+    /** @return HasMany<ContratoResumen, $this> */
+    public function contratosResumen(): HasMany
+    {
+        return $this->hasMany(ContratoResumen::class, 'proyecto_id');
+    }
+
+    /** @return HasOne<RentabilidadProyecto, $this> */
+    public function rentabilidad(): HasOne
+    {
+        return $this->hasOne(RentabilidadProyecto::class, 'proyecto_id');
     }
 }
