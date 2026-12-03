@@ -51,10 +51,10 @@ class VerificarPrecondiciones extends Action
     /** @return list<string> */
     private function categoriasRequeridas(): array
     {
-        /** @var array<string, string> $categorias */
-        $categorias = config('importacion.categorias');
+        /** @var list<string> $categorias */
+        $categorias = config('importacion.categorias_requeridas');
 
-        return array_values(array_unique($categorias));
+        return $categorias;
     }
 
     /** @return list<string> */

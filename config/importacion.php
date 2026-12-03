@@ -309,4 +309,57 @@ return [
         'VARIOS' => 'VARIOS',
     ],
 
+    /*
+    |----------------------------------------------------------------------
+    | Categorías requeridas en BD  (IMP-01)
+    |
+    | Lista canónica de los 32 nombres que deben existir antes de importar.
+    | IVA no tiene etiquetas en el Excel pero sí debe existir en catálogo.
+    | Mantener sincronizado con el Apéndice A del TDD.
+    |----------------------------------------------------------------------
+    */
+    'categorias_requeridas' => [
+        // obra
+        'CONCRETO',
+        'MAQUINARIA',
+        'MATERIALES DE OBRA',
+        'FERRETERIA',
+        'LABORATORIO',
+        'TOPOGRAFIA',
+        'AGUA Y PIPAS',
+        'FLETES Y REMOLQUES',
+        'EQUIPO DE SEGURIDAD',
+        'SERVICIOS DE OBRA',
+        // nomina
+        'NOMINA',
+        'FINIQUITOS',
+        // impuestos
+        'SAT',
+        'IMSS',
+        'ISR',
+        'ISN',
+        'IVA',
+        // comisiones
+        'COMISIONES',
+        'COMISION INTERMEDIARIO',
+        // reparto_utilidad
+        'UTILIDAD',
+        // financiamiento
+        'INTERESES',
+        'TRAMITES Y COMISIONES DE PRESTAMO',
+        // logistica
+        'COMBUSTIBLE',
+        'CASETAS',
+        'VEHICULOS',
+        'VIATICOS',
+        // administracion
+        'ADMINISTRACION',
+        'SISTEMAS Y SERVICIOS',
+        'FIANZAS Y SEGUROS',
+        'RENTAS',
+        // otros
+        'APOYOS',
+        'VARIOS',
+    ],
+
 ];
