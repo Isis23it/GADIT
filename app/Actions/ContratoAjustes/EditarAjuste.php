@@ -7,6 +7,7 @@ use App\Models\ContratoAjuste;
 
 class EditarAjuste extends Action
 {
+    /** @param  array<string, mixed>  $datos */
     public function handle(ContratoAjuste $ajuste, string $updatedAt, array $datos): ContratoAjuste
     {
         return $this->transaccion(function () use ($ajuste, $updatedAt, $datos) {

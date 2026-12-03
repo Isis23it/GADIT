@@ -8,6 +8,7 @@ use App\Models\Contrato;
 
 class CrearAdenda extends Action
 {
+    /** @param  array<string, mixed>  $datos */
     public function handle(Contrato $padre, array $datos): Contrato
     {
         return $this->transaccion(fn () => Contrato::create([
