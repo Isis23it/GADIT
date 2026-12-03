@@ -106,7 +106,7 @@ class Clientes extends Component
 
         $nuevo = ! $cliente->activo;
 
-        (new EditarCliente)->handle($cliente, (string) $cliente->updated_at, ['activo' => $nuevo]);
+        (new EditarCliente)->handle($cliente, (string) $cliente->getAttribute('updated_at'), ['activo' => $nuevo]);
 
         $this->dispatch('aviso', tipo: 'exito', mensaje: $nuevo ? 'Cliente reactivado' : 'Cliente desactivado');
     }
