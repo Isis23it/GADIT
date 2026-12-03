@@ -91,7 +91,7 @@ it('RF-25: el admin crea una categoría con el nombre sin espacios sobrantes y a
     expect($categoria->activa)->toBeTrue();
 });
 
-it('RN-24: el nombre es obligatorio, de hasta 80 caracteres y único', function () {
+it('RF-25: el nombre es obligatorio, de hasta 80 caracteres y único', function () {
     $admin = Usuario::factory()->admin()->create();
     Categoria::factory()->create(['nombre' => 'Cemento']);
 
@@ -175,10 +175,8 @@ it('RF-25: cambiar el grupo al editar pide confirmar y solo guarda al confirmar'
 it('RF-25: el aviso de cambio de grupo dice cuántos gastos tiene la categoría, en singular y plural', function (int $gastos, string $frase) {
     $admin = Usuario::factory()->admin()->create();
     $categoria = Categoria::factory()->delGrupo(GrupoCategoria::Obra)->create();
-    foreach (range(1, $gastos) as $i) {
-        if ($gastos > 0) {
-            gastoEnCategoria($categoria);
-        }
+    for ($i = 0; $i < $gastos; $i++) {
+        gastoEnCategoria($categoria);
     }
 
     Livewire::actingAs($admin)->test(Categorias::class)
@@ -385,7 +383,7 @@ it('RF-25: editar carga el grupo y el estado de una categoría inactiva', functi
         ->assertSet('activa', false);
 });
 
-it('RF-05: si otra persona modificó la categoría, avisa y no guarda', function () {
+it('DEC-12: si otra persona modificó la categoría, avisa y no guarda', function () {
     $admin = Usuario::factory()->admin()->create();
     $categoria = Categoria::factory()->create(['nombre' => 'Original']);
 

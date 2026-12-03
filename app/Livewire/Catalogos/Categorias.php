@@ -49,6 +49,10 @@ class Categorias extends Component
     #[Locked]
     public bool $grupoConfirmado = false;
 
+    /** Texto del aviso de cambio de grupo: se calcula una vez al pedir la confirmación, no en cada render. */
+    #[Locked]
+    public string $fraseConfirmacion = '';
+
     /** @return array<string, array<int, mixed>> */
     protected function rules(): array
     {
@@ -172,6 +176,7 @@ class Categorias extends Component
         }
 
         $this->validate();
+        $this->fraseConfirmacion = self::fraseDeGastos(Categoria::withCount('gastos')->findOrFail($this->categoriaId)->gastos_count);
         $this->confirmandoGrupo = true;
 
         return true;
@@ -246,18 +251,12 @@ class Categorias extends Component
 
         $this->aplicarOrden($consulta, self::COLUMNAS, 'nombre');
 
-        $fraseConfirmacion = null;
-        if ($this->confirmandoGrupo && $this->categoriaId !== null) {
-            $fraseConfirmacion = self::fraseDeGastos(Categoria::withCount('gastos')->findOrFail($this->categoriaId)->gastos_count);
-        }
-
         return view('livewire.catalogos.categorias', [
             'categorias' => $consulta->paginate($this->tamanoPagina()),
             'grupos' => GrupoCategoria::cases(),
             'ordenActivo' => $this->columnaDeOrden(self::COLUMNAS, 'nombre'),
             'fichas' => $fichas,
             'hayFiltros' => $this->hayFiltrosActivos(),
-            'fraseConfirmacion' => $fraseConfirmacion,
         ]);
     }
 }
