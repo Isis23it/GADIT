@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // RF-01 y RNF-01: sin consultas N+1; fuera de producción una carga perezosa lanza excepción.
-        Model::preventLazyLoading(! ->app->isProduction());
+        Model::preventLazyLoading(! $this->app->isProduction());
 
         // SEG-08: morph map estricto para adjuntos; lanza excepción si se usa una clave no registrada.
         // shortcut: solo modelos implementados; cada PR que añada entidad debe registrar su clave aquí.

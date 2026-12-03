@@ -10,37 +10,25 @@ use App\Actions\Personas\CrearPersona;
 use App\Actions\Personas\EditarPersona;
 use App\Actions\Proyectos\CrearProyecto;
 use App\Actions\Proyectos\EditarProyecto;
+use App\Enums\AccionBitacora;
 use App\Exceptions\ReglaDeNegocioException;
+use App\Models\Bitacora;
 use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\Cuenta;
 use App\Models\Persona;
 use App\Models\Proyecto;
 
-it('CrearCliente guarda el registro en base de datos', function () {
+// ── RN-21: las acciones Crear* dejan su fila en la bitácora ──────────────────
+
+it('RN-21: CrearCliente deja su fila en la bitácora', function () {
     $cliente = (new CrearCliente)->handle(['nombre' => 'ACME', 'activo' => true]);
 
-    expect(Cliente::find($cliente->id))->not->toBeNull();
+    expect(Bitacora::where('tabla', 'clientes')->where('registro_id', $cliente->id)
+        ->where('accion', AccionBitacora::Crear)->exists())->toBeTrue();
 });
 
-it('EditarCliente actualiza y lanza excepción si updated_at cambió', function () {
-    $cliente = Cliente::factory()->create(['nombre' => 'Original']);
-    $updatedAt = (string) $cliente->updated_at;
-
-    $editado = (new EditarCliente)->handle($cliente, $updatedAt, ['nombre' => 'Nuevo']);
-
-    expect($editado->nombre)->toBe('Nuevo');
-});
-
-it('EditarCliente lanza ReglaDeNegocioException con updated_at obsoleto', function () {
-    $cliente = Cliente::factory()->create();
-    $updatedAtViejo = '2000-01-01 00:00:00';
-
-    expect(fn () => (new EditarCliente)->handle($cliente, $updatedAtViejo, ['nombre' => 'x']))
-        ->toThrow(ReglaDeNegocioException::class);
-});
-
-it('CrearProyecto guarda el registro en base de datos', function () {
+it('RN-21: CrearProyecto deja su fila en la bitácora', function () {
     $cliente = Cliente::factory()->create();
     $proyecto = (new CrearProyecto)->handle([
         'cliente_id' => $cliente->id,
@@ -49,49 +37,25 @@ it('CrearProyecto guarda el registro en base de datos', function () {
         'estatus' => 'en_proceso',
     ]);
 
-    expect(Proyecto::find($proyecto->id))->not->toBeNull();
+    expect(Bitacora::where('tabla', 'proyectos')->where('registro_id', $proyecto->id)
+        ->where('accion', AccionBitacora::Crear)->exists())->toBeTrue();
 });
 
-it('EditarProyecto actualiza el registro', function () {
-    $proyecto = Proyecto::factory()->create(['nombre' => 'Original']);
-    $updatedAt = (string) $proyecto->updated_at;
-
-    $editado = (new EditarProyecto)->handle($proyecto, $updatedAt, ['nombre' => 'Actualizado']);
-
-    expect($editado->nombre)->toBe('Actualizado');
-});
-
-it('CrearPersona guarda el registro en base de datos', function () {
+it('RN-21: CrearPersona deja su fila en la bitácora', function () {
     $persona = (new CrearPersona)->handle(['nombre' => 'Juan Pérez', 'activo' => true]);
 
-    expect(Persona::find($persona->id))->not->toBeNull();
+    expect(Bitacora::where('tabla', 'personas')->where('registro_id', $persona->id)
+        ->where('accion', AccionBitacora::Crear)->exists())->toBeTrue();
 });
 
-it('EditarPersona actualiza el registro', function () {
-    $persona = Persona::factory()->create(['nombre' => 'Original']);
-    $updatedAt = (string) $persona->updated_at;
-
-    $editado = (new EditarPersona)->handle($persona, $updatedAt, ['nombre' => 'Actualizado']);
-
-    expect($editado->nombre)->toBe('Actualizado');
-});
-
-it('CrearCategoria guarda el registro en base de datos', function () {
+it('RN-21: CrearCategoria deja su fila en la bitácora', function () {
     $categoria = (new CrearCategoria)->handle(['nombre' => 'Viáticos', 'grupo' => 'logistica', 'activa' => true]);
 
-    expect(Categoria::find($categoria->id))->not->toBeNull();
+    expect(Bitacora::where('tabla', 'categorias')->where('registro_id', $categoria->id)
+        ->where('accion', AccionBitacora::Crear)->exists())->toBeTrue();
 });
 
-it('EditarCategoria actualiza el registro', function () {
-    $categoria = Categoria::factory()->create(['nombre' => 'Original']);
-    $updatedAt = (string) $categoria->updated_at;
-
-    $editado = (new EditarCategoria)->handle($categoria, $updatedAt, ['nombre' => 'Actualizado']);
-
-    expect($editado->nombre)->toBe('Actualizado');
-});
-
-it('CrearCuenta guarda el registro en base de datos', function () {
+it('RN-21: CrearCuenta deja su fila en la bitácora', function () {
     $persona = Persona::factory()->create();
     $cuenta = (new CrearCuenta)->handle([
         'nombre' => 'Caja chica',
@@ -100,14 +64,60 @@ it('CrearCuenta guarda el registro en base de datos', function () {
         'activa' => true,
     ]);
 
-    expect(Cuenta::find($cuenta->id))->not->toBeNull();
+    expect(Bitacora::where('tabla', 'cuentas')->where('registro_id', $cuenta->id)
+        ->where('accion', AccionBitacora::Crear)->exists())->toBeTrue();
 });
 
-it('EditarCuenta actualiza el registro', function () {
-    $cuenta = Cuenta::factory()->create(['nombre' => 'Original']);
-    $updatedAt = (string) $cuenta->updated_at;
+// ── DEC-12: las acciones Editar* actualizan con updated_at vigente ───────────
 
-    $editado = (new EditarCuenta)->handle($cuenta, $updatedAt, ['nombre' => 'Actualizado']);
+it('DEC-12: EditarCliente actualiza con updated_at vigente', function () {
+    $cliente = Cliente::factory()->create(['nombre' => 'Original']);
+
+    $editado = (new EditarCliente)->handle($cliente, (string) $cliente->updated_at, ['nombre' => 'Nuevo']);
+
+    expect($editado->nombre)->toBe('Nuevo');
+});
+
+it('DEC-12: EditarProyecto actualiza con updated_at vigente', function () {
+    $proyecto = Proyecto::factory()->create(['nombre' => 'Original']);
+
+    $editado = (new EditarProyecto)->handle($proyecto, (string) $proyecto->updated_at, ['nombre' => 'Actualizado']);
 
     expect($editado->nombre)->toBe('Actualizado');
 });
+
+it('DEC-12: EditarPersona actualiza con updated_at vigente', function () {
+    $persona = Persona::factory()->create(['nombre' => 'Original']);
+
+    $editado = (new EditarPersona)->handle($persona, (string) $persona->updated_at, ['nombre' => 'Actualizado']);
+
+    expect($editado->nombre)->toBe('Actualizado');
+});
+
+it('DEC-12: EditarCategoria actualiza con updated_at vigente', function () {
+    $categoria = Categoria::factory()->create(['nombre' => 'Original']);
+
+    $editado = (new EditarCategoria)->handle($categoria, (string) $categoria->updated_at, ['nombre' => 'Actualizado']);
+
+    expect($editado->nombre)->toBe('Actualizado');
+});
+
+it('DEC-12: EditarCuenta actualiza con updated_at vigente', function () {
+    $cuenta = Cuenta::factory()->create(['nombre' => 'Original']);
+
+    $editado = (new EditarCuenta)->handle($cuenta, (string) $cuenta->updated_at, ['nombre' => 'Actualizado']);
+
+    expect($editado->nombre)->toBe('Actualizado');
+});
+
+// ── DEC-12: todas las acciones Editar* rechazan updated_at obsoleto ──────────
+
+it('DEC-12: Editar* rechaza updated_at obsoleto', function (Closure $ejecutar) {
+    expect(fn () => $ejecutar())->toThrow(ReglaDeNegocioException::class);
+})->with([
+    'EditarCliente' => fn () => (new EditarCliente)->handle(Cliente::factory()->create(), '2000-01-01 00:00:00', ['nombre' => 'x']),
+    'EditarProyecto' => fn () => (new EditarProyecto)->handle(Proyecto::factory()->create(), '2000-01-01 00:00:00', ['nombre' => 'x']),
+    'EditarPersona' => fn () => (new EditarPersona)->handle(Persona::factory()->create(), '2000-01-01 00:00:00', ['nombre' => 'x']),
+    'EditarCategoria' => fn () => (new EditarCategoria)->handle(Categoria::factory()->create(), '2000-01-01 00:00:00', ['nombre' => 'x']),
+    'EditarCuenta' => fn () => (new EditarCuenta)->handle(Cuenta::factory()->create(), '2000-01-01 00:00:00', ['nombre' => 'x']),
+]);

@@ -6,17 +6,17 @@ use App\Enums\RolUsuario;
 use App\Models\Cuenta;
 use App\Models\Usuario;
 
-// Cuentas: admin=LCEB, captura=solo elegirlas (L), consulta=L (sección 6).
+// Cuentas: admin=LCEB, captura=sin acceso (elige cuentas via selector, no pantalla), consulta=L (sección 6).
 class CuentaPolicy
 {
     public function viewAny(Usuario $user): bool
     {
-        return true;
+        return $user->rol !== RolUsuario::Captura;
     }
 
     public function view(Usuario $user, Cuenta $cuenta): bool
     {
-        return true;
+        return $user->rol !== RolUsuario::Captura;
     }
 
     public function create(Usuario $user): bool

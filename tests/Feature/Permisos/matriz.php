@@ -79,7 +79,7 @@ return [
 
     // ── Cuentas y saldo inicial ──────────────────────────────────────────────
     ['modulo' => 'cuentas', 'rol' => RolUsuario::Admin,    'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
-    ['modulo' => 'cuentas', 'rol' => RolUsuario::Captura,  'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
+    ['modulo' => 'cuentas', 'rol' => RolUsuario::Captura,  'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore']],
     ['modulo' => 'cuentas', 'rol' => RolUsuario::Consulta, 'modelo' => Cuenta::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Traspasos y estados de cuenta ────────────────────────────────────────
