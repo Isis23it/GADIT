@@ -84,13 +84,13 @@ class FormularioGasto extends Component
         $this->abrirFormulario($gasto);
         $this->gastoId = $gasto->id;
         $this->fecha = $gasto->fecha->toDateString();
-        $this->importe = $gasto->importe_con_iva;
+        $this->importe = (string) $gasto->importe_con_iva;
         $this->concepto = $gasto->concepto;
         $this->categoriaId = $gasto->categoria_id;
         $this->cuentaId = $gasto->cuenta_id;
         $this->proyectoId = $gasto->proyecto_id;
         $this->beneficiarioId = $gasto->beneficiario_id;
-        $this->ivaIncluido = $gasto->iva_incluido;
+        $this->ivaIncluido = $gasto->iva_incluido === null ? null : (string) $gasto->iva_incluido;
         $this->cfdiUuid = $gasto->cfdi_uuid;
         $this->periodoInicio = $gasto->periodo_inicio?->toDateString();
         $this->periodoFin = $gasto->periodo_fin?->toDateString();
