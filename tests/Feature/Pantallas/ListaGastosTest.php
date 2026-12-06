@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AccionBitacora;
+use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Enums\RolUsuario;
 use App\Livewire\Gastos\ListaGastos;
@@ -29,7 +30,7 @@ it('RF-31: la lista muestra fecha, semana, concepto, importe, categoría, cuenta
     $categoria = Categoria::factory()->delGrupo(GrupoCategoria::Obra)->create(['nombre' => 'Materiales']);
     $cuenta = Cuenta::factory()->create(['nombre' => 'BBVA Obra']);
     $proyecto = Proyecto::factory()->create(['nombre' => 'Subestación Celaya']);
-    Gasto::factory()->deProyecto($proyecto)->conEstatus('falta_comprobante')->create([
+    Gasto::factory()->deProyecto($proyecto)->conEstatus(EstatusRevision::FaltaComprobante)->create([
         'fecha' => '2025-01-06',
         'concepto' => 'Varilla del 3/8',
         'importe_con_iva' => '1234.50',
@@ -138,7 +139,7 @@ it('RF-31: filtra por categoría, grupo, cuenta y proyecto, con la opción «Sin
 });
 
 it('RF-31: filtra por estatus de revisión y por importe mínimo y máximo', function () {
-    Gasto::factory()->conEstatus('revisado')->conImporte('50.00')->create(['concepto' => 'Barato revisado']);
+    Gasto::factory()->conEstatus(EstatusRevision::Revisado)->conImporte('50.00')->create(['concepto' => 'Barato revisado']);
     Gasto::factory()->conImporte('500.00')->create(['concepto' => 'Caro pendiente']);
 
     $lista = Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class);
@@ -212,7 +213,7 @@ it('RF-31: «Nuevo gasto» y «Editar» siguen la política; consulta solo lee',
 });
 
 it('RN-12: captura no ve «Editar» en un gasto revisado; el admin sí', function () {
-    $gasto = Gasto::factory()->conEstatus('revisado')->create();
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
 
     $this->actingAs(Usuario::factory()->create())->get('/gastos')
         ->assertDontSee(route('gastos.editar', $gasto), false);
