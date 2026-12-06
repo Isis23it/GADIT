@@ -23,10 +23,6 @@ class Gasto extends Model
         'importe_con_iva',
         'categoria_id',
         'cuenta_id',
-        'beneficiario_id',
-        'observaciones',
-        'origen',
-        'numero_origen',
     ];
 
     /** @return BelongsTo<Categoria, $this> */

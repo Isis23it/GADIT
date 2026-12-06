@@ -20,7 +20,7 @@ class ImportarExcel extends Command
 
     public function handle(LeerHojasExcel $lector): int
     {
-        $ruta    = (string) $this->argument('archivo');
+        $ruta = (string) $this->argument('archivo');
         $simular = (bool) $this->option('simular');
 
         if (! file_exists($ruta)) {
@@ -54,12 +54,12 @@ class ImportarExcel extends Command
 
         // IMP-03: todo o nada
         $resultados = [];
-        $errores    = [];
+        $errores = [];
 
         DB::beginTransaction();
         try {
-            $resultados['gadit']       = $this->procesarGadit($hojas['gadit']);
-            $resultados['gadit2']      = $this->procesarGadit2($hojas['gadit2']);
+            $resultados['gadit'] = $this->procesarGadit($hojas['gadit']);
+            $resultados['gadit2'] = $this->procesarGadit2($hojas['gadit2']);
             $resultados['concentrado'] = $this->procesarConcentrado($hojas['concentrado']);
 
             $errores = array_merge(
@@ -131,7 +131,7 @@ class ImportarExcel extends Command
         foreach (['gadit' => 'GADIT', 'gadit2' => 'GADIT 2', 'concentrado' => 'CONCENTRADO'] as $clave => $etiqueta) {
             $r = $resultados[$clave] ?? [];
             $imp = $r['importados'] ?? 0;
-            $ya  = $r['ya_existentes'] ?? 0;
+            $ya = $r['ya_existentes'] ?? 0;
             $err = count($r['errores'] ?? []);
             $this->line(sprintf('  [%-11s] importados: %4d  ya existentes: %4d  errores: %d', $etiqueta, $imp, $ya, $err));
 
@@ -169,7 +169,7 @@ class ImportarExcel extends Command
     /** @param array<string, array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}> $resultados */
     private function guardarJson(string $nombre, string $sha256, bool $simular, array $resultados): void
     {
-        $ts     = now()->format('Ymd-His');
+        $ts = now()->format('Ymd-His');
         $sufijo = $simular ? '-simulacro' : '';
         $archivo = "importaciones/{$ts}{$sufijo}.json";
 
@@ -181,18 +181,18 @@ class ImportarExcel extends Command
 
         Storage::put($archivo, (string) json_encode([
             'archivo' => $nombre,
-            'sha256'  => $sha256,
-            'modo'    => $simular ? 'simulacro' : 'real',
-            'fecha'   => now()->toIso8601String(),
-            'gadit'   => [
-                'importados'    => $resultados['gadit']['importados'] ?? 0,
+            'sha256' => $sha256,
+            'modo' => $simular ? 'simulacro' : 'real',
+            'fecha' => now()->toIso8601String(),
+            'gadit' => [
+                'importados' => $resultados['gadit']['importados'] ?? 0,
                 'ya_existentes' => $resultados['gadit']['ya_existentes'] ?? 0,
-                'sin_mapear'    => $resultados['gadit']['sin_mapear'] ?? [],
+                'sin_mapear' => $resultados['gadit']['sin_mapear'] ?? [],
             ],
-            'gadit2'  => [
-                'importados'    => $resultados['gadit2']['importados'] ?? 0,
+            'gadit2' => [
+                'importados' => $resultados['gadit2']['importados'] ?? 0,
                 'ya_existentes' => $resultados['gadit2']['ya_existentes'] ?? 0,
-                'sin_mapear'    => $resultados['gadit2']['sin_mapear'] ?? [],
+                'sin_mapear' => $resultados['gadit2']['sin_mapear'] ?? [],
             ],
             'errores' => $erroresTodos,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));

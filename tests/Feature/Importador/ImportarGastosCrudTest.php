@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Importacion\ImportarGastos;
 use App\Models\Gasto;
 use Database\Seeders\CatalogosBaseSeeder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -288,6 +289,119 @@ it('IMP-13: número repetido en la misma hoja es error y revierte todo', functio
 
     $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
     expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+// ── nuevos tests del revisor ───────────────────────────────────────────────────
+
+it('IMP-06: fila TOTAL se ignora como partida', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 1500.00, 'Normal', 'COMBUSTIBLE', 'BAJIO', null],
+        [null, 'TOTAL', null, 1500.00], // fila TOTAL con importe
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(1);
+
+    @unlink($ruta);
+});
+
+it('IMP-06: fila con solo número en columna A es silenciosa', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [5], // solo No, todo lo demás nulo
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-19: fila TOTAL captura total_excel', function () {
+    $filas = [
+        array_fill(0, 8, null),
+        ['No', 'FECHA', 'SEM', 'IMPORTE C/IVA', 'CONCEPTO', 'CATEGORIA', 'RESPONSABLE', 'OBSERVACIONES'],
+        [null, 'TOTAL', null, 1800.00, null, null, null, null],
+    ];
+
+    $resultado = (new ImportarGastos)->handle('GADIT', $filas);
+    expect($resultado['total_excel'])->toBe('1800.00');
+});
+
+it('IMP-04: 200.16000000000003 queda guardado como 200.16', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 200.16000000000003, 'Float', 'COMBUSTIBLE', 'BAJIO', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::first()->importe_con_iva)->toBe('200.16');
+
+    @unlink($ruta);
+});
+
+it('IMP-08: fecha futura es error de fila', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2099-01-01'), null, 500.00, 'Futuro', 'COMBUSTIBLE', 'BAJIO', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
+    expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-12: observaciones mayores a 255 caracteres es error de fila', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 500.00, 'Obs larga', 'COMBUSTIBLE', 'BAJIO', str_repeat('X', 256)],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
+    expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-13: dos filas sin número idénticas — segunda aparece en el reporte de errores', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [null, new DateTime('2024-03-15'), null, 500.00, 'Sin número', 'COMBUSTIBLE', 'BAJIO', null],
+        [null, new DateTime('2024-03-15'), null, 500.00, 'Sin número', 'COMBUSTIBLE', 'BAJIO', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
+    expect(Gasto::count())->toBe(0); // IMP-03: todo o nada
+
+    @unlink($ruta);
+});
+
+it('IMP-11: UTILIDAD sin prefijo de socio queda con beneficiario_id nulo', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 10000.00, 'UTILIDAD DESCONOCIDO', 'UTILIDAD', 'ALEJANDRA', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::first()->beneficiario_id)->toBeNull();
 
     @unlink($ruta);
 });
