@@ -6,6 +6,7 @@ use App\Actions\Action;
 use App\Enums\EstatusRevision;
 use App\Models\Gasto;
 use App\Models\Usuario;
+use Illuminate\Support\Arr;
 
 class CrearGasto extends Action
 {
@@ -16,8 +17,9 @@ class CrearGasto extends Action
         ReglasDeGasto::validarEstatus($datos['estatus_revision'] ?? null, EstatusRevision::SinRevisar, $usuario);
 
         return $this->transaccion(function () use ($usuario, $datos) {
-            $gasto = new Gasto($datos);
-            // creado_por, origen y numero_origen no son asignables en masa: lo capturado a mano deja origen nulo (RF-30)
+            // origen y numero_origen son del importador (IMP-12): lo capturado a mano los deja nulos (RF-30)
+            $gasto = new Gasto(Arr::except($datos, ['origen', 'numero_origen']));
+            // creado_por no es asignable en masa
             $gasto->creado_por = $usuario->id;
             $gasto->save();
 

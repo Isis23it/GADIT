@@ -1,36 +1,15 @@
 <?php
 
+use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Livewire\Gastos\FormularioGasto;
 use App\Models\Categoria;
-use App\Models\Cuenta;
 use App\Models\Gasto;
 use App\Models\Persona;
 use App\Models\Proyecto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-
-function llenarGasto($componente, array $cambios = [])
-{
-    $categoria = Categoria::factory()->create();
-    $cuenta = Cuenta::factory()->create();
-
-    $datos = [
-        'fecha' => now('America/Mexico_City')->toDateString(),
-        'importe' => '1,160.00',
-        'concepto' => 'Compra de concreto',
-        'categoriaId' => $categoria->id,
-        'cuentaId' => $cuenta->id,
-        ...$cambios,
-    ];
-
-    foreach ($datos as $campo => $valor) {
-        $componente->set($campo, $valor);
-    }
-
-    return $componente;
-}
 
 it('RF-30: un invitado que pide /gastos/crear va al inicio de sesión', function () {
     $this->get('/gastos/crear')->assertRedirect(route('login'));
@@ -208,8 +187,52 @@ it('DEC-12: si otra persona modificó el gasto, avisa y no guarda', function () 
 });
 
 it('RN-12: captura no abre un gasto revisado; el admin sí', function () {
-    $gasto = Gasto::factory()->conEstatus('revisado')->create();
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
 
     $this->actingAs(Usuario::factory()->create())->get("/gastos/{$gasto->id}/editar")->assertForbidden();
     $this->actingAs(Usuario::factory()->admin()->create())->get("/gastos/{$gasto->id}/editar")->assertOk();
+});
+
+it('RF-30: «Guardar y capturar otro» también avisa «Parece duplicado» y no guarda hasta confirmar', function () {
+    $this->actingAs(Usuario::factory()->create());
+    $existente = Gasto::factory()->conImporte('1160.00')->create([
+        'fecha' => now('America/Mexico_City')->toDateString(),
+        'concepto' => 'COMPRA DE CONCRETO',
+    ]);
+
+    llenarGasto(Livewire::test(FormularioGasto::class), ['cuentaId' => $existente->cuenta_id])
+        ->call('guardarYCapturarOtro')
+        ->assertSet('duplicadoId', $existente->id)
+        ->assertSee('Parece duplicado');
+
+    expect(Gasto::count())->toBe(1);
+});
+
+it('RF-03: un beneficiario que no existe muestra el error bajo su campo', function () {
+    $this->actingAs(Usuario::factory()->create());
+    $comision = Categoria::factory()->delGrupo(GrupoCategoria::Comisiones)->create();
+
+    llenarGasto(Livewire::test(FormularioGasto::class), ['categoriaId' => $comision->id, 'beneficiarioId' => 999999])
+        ->call('guardar')
+        ->assertHasErrors(['beneficiarioId'])
+        ->assertSeeHtml('id="beneficiarioId-error"');
+
+    expect(Gasto::count())->toBe(0);
+});
+
+it('RF-03: un proyecto que no existe muestra el error bajo su campo', function () {
+    $this->actingAs(Usuario::factory()->create());
+
+    llenarGasto(Livewire::test(FormularioGasto::class), ['proyectoId' => 999999])
+        ->call('guardar')
+        ->assertHasErrors(['proyectoId'])
+        ->assertSeeHtml('id="proyectoId-error"');
+
+    expect(Gasto::count())->toBe(0);
+});
+
+it('RN-12: consulta recibe 403 en la ruta de edición de cualquier gasto', function () {
+    $gasto = Gasto::factory()->create();
+
+    $this->actingAs(Usuario::factory()->consulta()->create())->get("/gastos/{$gasto->id}/editar")->assertForbidden();
 });
