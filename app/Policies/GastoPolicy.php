@@ -9,6 +9,17 @@ use App\Models\Usuario;
 
 class GastoPolicy
 {
+    public function viewAny(Usuario $user): bool
+    {
+        return true;
+    }
+
+    // Capturar: admin y captura (sección 6: consulta solo lee)
+    public function create(Usuario $user): bool
+    {
+        return $user->rol !== RolUsuario::Consulta;
+    }
+
     // Todos los roles ven gastos (sección 6: L C B)
     public function view(Usuario $user, Gasto $gasto): bool
     {

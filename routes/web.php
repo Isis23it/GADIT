@@ -10,11 +10,13 @@ use App\Livewire\Catalogos\Clientes;
 use App\Livewire\Catalogos\Cuentas;
 use App\Livewire\Catalogos\Personas;
 use App\Livewire\Catalogos\Proyectos;
+use App\Livewire\Gastos\FormularioGasto;
 use App\Livewire\Tablero\Tablero;
 use App\Livewire\Usuarios\Usuarios;
 use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\Cuenta;
+use App\Models\Gasto;
 use App\Models\Persona;
 use App\Models\Proyecto;
 use App\Models\Usuario;
@@ -49,6 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/personas', Personas::class)->name('personas')->middleware('can:viewAny,'.Persona::class);
     Route::livewire('/categorias', Categorias::class)->name('categorias')->middleware('can:viewAny,'.Categoria::class);
     Route::livewire('/cuentas', Cuentas::class)->name('cuentas')->middleware('can:viewAny,'.Cuenta::class);
+    Route::livewire('/gastos/crear', FormularioGasto::class)->name('gastos.crear')->middleware('can:create,'.Gasto::class);
+    Route::livewire('/gastos/{gasto}/editar', FormularioGasto::class)->name('gastos.editar')->middleware('can:update,gasto');
     Route::livewire('/usuarios', Usuarios::class)->name('usuarios')->middleware('can:viewAny,'.Usuario::class);
 
     // RF-34 / SEG-08: adjuntos privados servidos por controlador con política del padre
