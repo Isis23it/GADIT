@@ -122,6 +122,7 @@ class AccionMasivaGastos extends Action
             self::FALTA_COMPROBANTE => $gasto->update(['estatus_revision' => EstatusRevision::FaltaComprobante]),
             self::REVISADO => $gasto->update(['estatus_revision' => EstatusRevision::Revisado]),
             self::ELIMINAR => $gasto->eliminarConMotivo(isset($parametros['motivo']) ? (string) $parametros['motivo'] : null),
+            default => throw new ReglaDeNegocioException('La acción no existe'),
         };
     }
 
