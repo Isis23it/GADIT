@@ -12,6 +12,7 @@ use App\Models\Gasto;
 use App\Models\Proyecto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 it('RF-31: un invitado que pide /gastos va al inicio de sesión', function () {
@@ -68,6 +69,22 @@ it('RF-31: el pie cuenta las partidas y suma el total de lo filtrado', function 
         ->set('filtros.minimo', '200')
         ->assertSee('1 registro')
         ->assertSee('Suma: $250.50');
+});
+
+it('RF-31: el total no pierde centavos con importes grandes', function () {
+    Gasto::factory()->conImporte('12345678.90')->create();
+    Gasto::factory()->conImporte('0.10')->create();
+
+    Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->assertSee('Suma: $12,345,679.00');
+});
+
+it('RN-20: el cliente no puede escribir qué gasto se va a borrar', function () {
+    $gasto = Gasto::factory()->create();
+
+    expect(fn () => Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->set('porBorrar', $gasto->id))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
 });
 
 it('RF-31: un gasto borrado no aparece', function () {
