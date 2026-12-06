@@ -13,18 +13,6 @@ use App\Models\Gasto;
 use App\Models\Persona;
 use App\Models\Usuario;
 
-function datosDeGasto(array $cambios = []): array
-{
-    return [
-        'fecha' => now('America/Mexico_City')->toDateString(),
-        'concepto' => 'Compra de concreto',
-        'importe_con_iva' => '1160.00',
-        'categoria_id' => Categoria::factory()->create()->id,
-        'cuenta_id' => Cuenta::factory()->create()->id,
-        ...$cambios,
-    ];
-}
-
 it('RF-30: CrearGasto guarda el gasto con quien lo captura y sin origen', function () {
     $usuario = Usuario::factory()->create();
 
@@ -163,7 +151,7 @@ it('RF-30: EditarGasto cambia el gasto con bloqueo optimista', function () {
 });
 
 it('RN-12: un gasto revisado solo lo edita el admin', function () {
-    $gasto = Gasto::factory()->conEstatus('revisado')->create();
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
     $datos = datosDeGasto(['categoria_id' => $gasto->categoria_id, 'cuenta_id' => $gasto->cuenta_id]);
 
     expect(fn () => (new EditarGasto)->handle(Usuario::factory()->create(), $gasto, (string) $gasto->updated_at, $datos))
@@ -172,4 +160,34 @@ it('RN-12: un gasto revisado solo lo edita el admin', function () {
     $editado = (new EditarGasto)->handle(Usuario::factory()->admin()->create(), $gasto, (string) $gasto->updated_at, $datos);
 
     expect($editado->concepto)->toBe('Compra de concreto');
+});
+
+it('RN-25: una fecha ausente se rechaza y no pasa como hoy', function () {
+    $usuario = Usuario::factory()->create();
+
+    foreach ([null, '', '   '] as $fecha) {
+        expect(fn () => (new CrearGasto)->handle($usuario, datosDeGasto(['fecha' => $fecha])))
+            ->toThrow(ReglaDeNegocioException::class, 'La fecha es obligatoria');
+    }
+});
+
+it('RF-30: capturar o editar a mano no puede fijar ni cambiar el origen del gasto', function () {
+    $usuario = Usuario::factory()->create();
+
+    $creado = (new CrearGasto)->handle($usuario, datosDeGasto(['origen' => 'GADIT', 'numero_origen' => 7]));
+
+    expect($creado->origen)->toBeNull()
+        ->and($creado->numero_origen)->toBeNull();
+
+    $importado = Gasto::factory()->create(['origen' => 'GADIT', 'numero_origen' => 9]);
+
+    $editado = (new EditarGasto)->handle($usuario, $importado, (string) $importado->updated_at, datosDeGasto([
+        'categoria_id' => $importado->categoria_id,
+        'cuenta_id' => $importado->cuenta_id,
+        'origen' => 'GADIT 2',
+        'numero_origen' => 1,
+    ]));
+
+    expect($editado->origen)->toBe('GADIT')
+        ->and($editado->numero_origen)->toEqual(9);
 });
