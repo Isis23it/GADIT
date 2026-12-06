@@ -192,8 +192,10 @@ it('RF-31: un filtro muestra su ficha y se quita con la ✕', function () {
 it('RF-84: sin gastos dice «Aún no hay gastos» y con filtros «No hay registros con estos filtros»', function () {
     Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
         ->assertSee('Aún no hay gastos')
+        ->assertSeeText('0 registros · Suma: $0.00')
         ->set('filtros.estatus', 'revisado')
-        ->assertSee('No hay registros con estos filtros');
+        ->assertSee('No hay registros con estos filtros')
+        ->assertSeeText('Suma: $0.00');
 });
 
 it('RF-31: «Nuevo gasto» y «Editar» siguen la política; consulta solo lee', function () {
