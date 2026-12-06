@@ -153,9 +153,14 @@ it('RF-30: EditarGasto cambia el gasto con bloqueo optimista', function () {
 it('RN-12: un gasto revisado solo lo edita el admin', function () {
     $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
     $datos = datosDeGasto(['categoria_id' => $gasto->categoria_id, 'cuenta_id' => $gasto->cuenta_id]);
+    $original = $gasto->concepto;
+
+    expect($original)->not->toBe('Compra de concreto');
 
     expect(fn () => (new EditarGasto)->handle(Usuario::factory()->create(), $gasto, (string) $gasto->updated_at, $datos))
         ->toThrow(ReglaDeNegocioException::class, 'revisado');
+
+    expect($gasto->fresh()->concepto)->toBe($original);
 
     $editado = (new EditarGasto)->handle(Usuario::factory()->admin()->create(), $gasto, (string) $gasto->updated_at, $datos);
 
@@ -190,4 +195,33 @@ it('RF-30: capturar o editar a mano no puede fijar ni cambiar el origen del gast
 
     expect($editado->origen)->toBe('GADIT')
         ->and($editado->numero_origen)->toEqual(9);
+});
+
+it('RN-12: un estatus de revisión desconocido se rechaza y no se guarda', function () {
+    $admin = Usuario::factory()->admin()->create();
+
+    expect(fn () => (new CrearGasto)->handle($admin, datosDeGasto(['estatus_revision' => 'invalido'])))
+        ->toThrow(ReglaDeNegocioException::class, 'El estatus de revisión no es válido');
+
+    $gasto = Gasto::factory()->create();
+
+    expect(fn () => (new EditarGasto)->handle($admin, $gasto, (string) $gasto->updated_at, datosDeGasto([
+        'categoria_id' => $gasto->categoria_id,
+        'cuenta_id' => $gasto->cuenta_id,
+        'estatus_revision' => 'invalido',
+    ])))->toThrow(ReglaDeNegocioException::class, 'El estatus de revisión no es válido');
+
+    expect(Gasto::count())->toBe(1);
+});
+
+it('RF-30: un proyecto o un beneficiario que no existe se rechaza con el mensaje de la regla', function () {
+    $usuario = Usuario::factory()->create();
+
+    expect(fn () => (new CrearGasto)->handle($usuario, datosDeGasto(['proyecto_id' => 999999])))
+        ->toThrow(ReglaDeNegocioException::class, 'El proyecto debe existir');
+
+    expect(fn () => (new CrearGasto)->handle($usuario, datosDeGasto(['beneficiario_id' => 999999])))
+        ->toThrow(ReglaDeNegocioException::class, 'El beneficiario debe existir');
+
+    expect(Gasto::count())->toBe(0);
 });
