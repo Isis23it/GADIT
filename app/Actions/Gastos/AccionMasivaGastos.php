@@ -31,7 +31,11 @@ class AccionMasivaGastos extends Action
 
     public const ELIMINAR = 'eliminar';
 
-    /** Acciones que Captura no puede aplicar sobre un gasto revisado y que por eso se omite. */
+    /**
+     * Acciones que Captura no puede aplicar sobre un gasto revisado y que por eso se omite (RN-12).
+     * FALTA_COMPROBANTE entra aquí aunque parezca lo contrario: marcar un gasto ya revisado como
+     * «falta comprobante» lo bajaría de estatus, y revisar o regresar un gasto es solo del admin.
+     */
     private const SE_OMITE_REVISADO = [self::ASIGNAR_PROYECTO, self::CAMBIAR_CATEGORIA, self::FALTA_COMPROBANTE];
 
     /** Acciones que solo hace el administrador. */
@@ -65,7 +69,7 @@ class AccionMasivaGastos extends Action
         $destino = $this->validarDestino($accion, $parametros);
 
         return $this->transaccion(function () use ($usuario, $accion, $ids, $parametros, $destino) {
-            $gastos = Gasto::query()->whereIn('id', $ids)->lockForUpdate()->get();
+            $gastos = Gasto::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             $afectados = 0;
 
             foreach ($gastos as $gasto) {
@@ -91,6 +95,8 @@ class AccionMasivaGastos extends Action
 
     /**
      * Valida el proyecto o la categoría de destino antes de tocar nada.
+     * Se acepta cualquier proyecto existente, también uno terminado o suspendido: asignar proyecto es la
+     * herramienta para ordenar el historial (PEN-08). Solo el formulario de alta (RF-30) ofrece los en proceso.
      *
      * @param  array<string, mixed>  $parametros
      */

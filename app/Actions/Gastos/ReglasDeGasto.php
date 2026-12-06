@@ -67,6 +67,11 @@ final class ReglasDeGasto
 
     private static function validarFecha(mixed $fecha, string $nombre): void
     {
+        // Carbon::parse('') devuelve «ahora»: una fecha ausente no debe pasar por «hoy»
+        if ($fecha === null || trim((string) $fecha) === '') {
+            throw new ReglaDeNegocioException($nombre.' es obligatoria');
+        }
+
         $dia = Carbon::parse((string) $fecha, self::ZONA)->startOfDay();
 
         if ($dia->gt(Carbon::now(self::ZONA)->startOfDay())) {

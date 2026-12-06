@@ -13,11 +13,6 @@ use App\Models\Proyecto;
 use App\Models\Usuario;
 use Illuminate\Auth\Access\AuthorizationException;
 
-function idsDe(iterable $gastos): array
-{
-    return collect($gastos)->pluck('id')->all();
-}
-
 it('RF-32: asignar proyecto cambia todos los gastos elegidos y deja una fila de bitácora por gasto', function () {
     $admin = Usuario::factory()->admin()->create();
     $this->actingAs($admin);
@@ -36,7 +31,7 @@ it('RN-12: captura se salta los gastos revisados al asignar proyecto y se cuenta
     $this->actingAs($captura);
     $proyecto = Proyecto::factory()->create();
     $libre = Gasto::factory()->create();
-    $revisado = Gasto::factory()->conEstatus('revisado')->create();
+    $revisado = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
 
     $resultado = (new AccionMasivaGastos)->handle($captura, 'asignar_proyecto', [$libre->id, $revisado->id], ['proyecto_id' => $proyecto->id]);
 
@@ -49,7 +44,7 @@ it('RN-12: el admin sí cambia gastos revisados', function () {
     $admin = Usuario::factory()->admin()->create();
     $this->actingAs($admin);
     $proyecto = Proyecto::factory()->create();
-    $revisado = Gasto::factory()->conEstatus('revisado')->create();
+    $revisado = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
 
     expect((new AccionMasivaGastos)->handle($admin, 'asignar_proyecto', [$revisado->id], ['proyecto_id' => $proyecto->id])['afectados'])->toBe(1);
 });
@@ -101,12 +96,16 @@ it('RN-10: una categoría de comisiones sin beneficiario en algún gasto no camb
 it('RN-12: captura marca «falta comprobante» y el admin marca revisado', function () {
     $captura = Usuario::factory()->create();
     $admin = Usuario::factory()->admin()->create();
-    $this->actingAs($admin);
     $gasto = Gasto::factory()->create();
 
+    // el usuario autenticado es quien actúa: la bitácora lo firma
+    $this->actingAs($captura);
     (new AccionMasivaGastos)->handle($captura, 'falta_comprobante', [$gasto->id]);
-    expect($gasto->fresh()->estatus_revision)->toBe(EstatusRevision::FaltaComprobante);
+    expect($gasto->fresh()->estatus_revision)->toBe(EstatusRevision::FaltaComprobante)
+        ->and(Bitacora::where('tabla', 'gastos')->where('registro_id', $gasto->id)->where('accion', 'editar')->latest('id')->value('usuario_id'))
+        ->toEqual($captura->id);
 
+    $this->actingAs($admin);
     (new AccionMasivaGastos)->handle($admin, 'revisado', [$gasto->id]);
     expect($gasto->fresh()->estatus_revision)->toBe(EstatusRevision::Revisado);
 });
