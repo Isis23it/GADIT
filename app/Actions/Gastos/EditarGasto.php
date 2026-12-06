@@ -8,6 +8,7 @@ use App\Enums\RolUsuario;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Models\Gasto;
 use App\Models\Usuario;
+use Illuminate\Support\Arr;
 
 class EditarGasto extends Action
 {
@@ -24,7 +25,8 @@ class EditarGasto extends Action
 
         return $this->transaccion(function () use ($gasto, $updatedAt, $datos) {
             $this->verificarBloqueoOptimista($gasto, $updatedAt);
-            $gasto->update($datos);
+            // el origen de un gasto importado no se reescribe desde la captura (IMP-12, IMP-13)
+            $gasto->update(Arr::except($datos, ['origen', 'numero_origen']));
 
             return $gasto->fresh();
         });
