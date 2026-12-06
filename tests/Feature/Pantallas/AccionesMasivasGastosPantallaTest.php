@@ -116,7 +116,7 @@ it('RF-32: confirmar «Asignar proyecto» lo aplica, avisa, limpia la selección
 it('RF-32: el aviso dice cuántos se omitieron cuando captura toca gastos revisados', function () {
     $proyecto = Proyecto::factory()->create();
     $libre = Gasto::factory()->create();
-    $revisado = Gasto::factory()->conEstatus('revisado')->create();
+    $revisado = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
 
     Livewire::actingAs(Usuario::factory()->create())->test(ListaGastos::class)
         ->set('seleccion', [(string) $libre->id, (string) $revisado->id])
@@ -181,7 +181,7 @@ it('RF-32: el admin elimina en lote con motivo y el listado ya no los muestra', 
 });
 
 it('RF-32: confirmar sin haber preparado una acción no hace nada', function () {
-    $gasto = Gasto::factory()->conEstatus('sin_revisar')->create();
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::SinRevisar)->create();
 
     Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
         ->set('seleccion', [(string) $gasto->id])
