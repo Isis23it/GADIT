@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\EstatusRevision;
 use App\Models\Gasto;
 use App\Models\Persona;
 use App\Models\Proyecto;
@@ -47,7 +48,7 @@ class GastoFactory extends Factory
         return $this->state(['importe_con_iva' => $importe, 'iva_incluido' => $iva]);
     }
 
-    public function conEstatus(string $estatus): static
+    public function conEstatus(EstatusRevision $estatus): static
     {
         return $this->state(['estatus_revision' => $estatus]);
     }

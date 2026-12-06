@@ -27,11 +27,11 @@
                 </div>
                 <div>
                     <label for="f-desde" class="block text-sm font-medium text-gray-700">Desde</label>
-                    <input id="f-desde" type="date" wire:model.live.debounce.500ms="filtros.desde"  class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <input id="f-desde" type="date" wire:model.live.debounce.500ms="filtros.desde" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
                 </div>
                 <div>
                     <label for="f-hasta" class="block text-sm font-medium text-gray-700">Hasta</label>
-                    <input id="f-hasta" type="date" wire:model.live.debounce.500ms="filtros.hasta"  class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <input id="f-hasta" type="date" wire:model.live.debounce.500ms="filtros.hasta" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
                 </div>
                 <div>
                     <label for="f-semana" class="block text-sm font-medium text-gray-700">Semana (AAAASS)</label>
