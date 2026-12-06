@@ -25,6 +25,11 @@ class Gasto extends Model
 
     protected $table = 'gastos';
 
+    /*
+     * proveedor_id, cuenta_por_pagar_id, prestamo_id y traspaso_id se llenan desde ya, pero sus relaciones
+     * llegan con sus módulos del hito 2 (proveedores, cuentas por pagar, préstamos y traspasos).
+     * origen y numero_origen los usa solo el importador del Excel (IMP-12, IMP-13).
+     */
     protected $fillable = [
         'fecha',
         'concepto',
@@ -43,6 +48,8 @@ class Gasto extends Model
         'periodo_fin',
         'estatus_revision',
         'observaciones',
+        'origen',
+        'numero_origen',
     ];
 
     /** @return array<string, string> */

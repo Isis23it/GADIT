@@ -2,6 +2,7 @@
 
 use App\Enums\EstatusRevision;
 use App\Models\Adjunto;
+use App\Models\Bitacora;
 use App\Models\Categoria;
 use App\Models\Cuenta;
 use App\Models\Gasto;
@@ -52,7 +53,7 @@ it('RF-34: un gasto tiene sus adjuntos', function () {
 
 it('RF-31: v_gastos_detalle trae los nombres ya resueltos y no muestra los borrados', function () {
     $proyecto = Proyecto::factory()->create();
-    $gasto = Gasto::factory()->deProyecto($proyecto)->conEstatus('revisado')->create();
+    $gasto = Gasto::factory()->deProyecto($proyecto)->conEstatus(EstatusRevision::Revisado)->create();
     $borrado = Gasto::factory()->create();
     $borrado->delete();
 
@@ -70,3 +71,17 @@ it('TDD §8: la vista de gastos es de solo lectura', function () {
 
     GastoDetalle::query()->findOrFail($gasto->id)->save();
 })->throws(LogicException::class);
+
+it('RN-21: crear, editar y borrar un gasto dejan su fila en la bitácora', function () {
+    $gasto = Gasto::factory()->create();
+    $gasto->update(['concepto' => 'Concepto corregido']);
+    $gasto->delete();
+
+    $acciones = Bitacora::where('tabla', 'gastos')
+        ->where('registro_id', $gasto->id)
+        ->pluck('accion')
+        ->map(fn ($accion) => $accion->value)
+        ->all();
+
+    expect($acciones)->toEqualCanonicalizing(['crear', 'editar', 'eliminar']);
+});
