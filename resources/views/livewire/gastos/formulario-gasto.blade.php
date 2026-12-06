@@ -68,12 +68,14 @@
         <div>
             <x-etiqueta para="proyectoId" :obligatorio="false">Proyecto</x-etiqueta>
             <select id="proyectoId" wire:model.live="proyectoId"
+                    @error('proyectoId') aria-invalid="true" aria-describedby="proyectoId-error" @enderror
                     class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
                 <option value="">Sin proyecto</option>
                 @foreach ($proyectos as $proyecto)
                     <option value="{{ $proyecto->id }}">{{ $proyecto->nombre }}</option>
                 @endforeach
             </select>
+            <x-error-campo para="proyectoId" />
             @if ($avisoSinProyecto)
                 <p class="mt-1 text-sm text-amber-800" role="status">Este gasto no tiene proyecto. Se guarda igual y queda pendiente de asignar.</p>
             @endif
@@ -83,12 +85,14 @@
             <div>
                 <x-etiqueta para="beneficiarioId" :obligatorio="true">Beneficiario</x-etiqueta>
                 <select id="beneficiarioId" wire:model="beneficiarioId" aria-required="true"
+                        @error('beneficiarioId') aria-invalid="true" aria-describedby="beneficiarioId-error" @enderror
                         class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
                     <option value="">Elige a la persona</option>
                     @foreach ($personas as $persona)
                         <option value="{{ $persona->id }}">{{ $persona->nombre }}</option>
                     @endforeach
                 </select>
+                <x-error-campo para="beneficiarioId" />
             </div>
         @endif
 
