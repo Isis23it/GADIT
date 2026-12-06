@@ -81,7 +81,7 @@ trait ConBorrado
             return;
         }
 
-        $registro = $this->modeloBorrable()::query()->withTrashed()->findOrFail($id);
+        $registro = $this->modeloBorrable()::query()->withTrashed()->findOrFail($id); // @phpstan-ignore method.notFound (el modelo borrable usa SoftDeletes)
 
         Gate::authorize('restore', $registro);
 

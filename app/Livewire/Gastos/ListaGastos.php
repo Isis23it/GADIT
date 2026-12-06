@@ -11,6 +11,8 @@ use App\Models\Cuenta;
 use App\Models\Gasto;
 use App\Models\Proyecto;
 use App\Support\Dinero;
+use App\Support\Formato;
+use App\Support\SemanaIso;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -143,10 +145,10 @@ class ListaGastos extends Component
             $fichas['atajo'] = 'Fecha: '.self::ATAJOS_FECHA[$atajo];
         } else {
             if ($desde !== null) {
-                $fichas['desde'] = 'Desde: '.\App\Support\Formato::fecha($desde);
+                $fichas['desde'] = 'Desde: '.Formato::fecha($desde);
             }
             if ($hasta !== null) {
-                $fichas['hasta'] = 'Hasta: '.\App\Support\Formato::fecha($hasta);
+                $fichas['hasta'] = 'Hasta: '.Formato::fecha($hasta);
             }
         }
 
@@ -156,7 +158,7 @@ class ListaGastos extends Component
         $semana = $this->filtros['semana'] ?? null;
         if (is_string($semana) && preg_match('/^\d{6}$/', $semana) === 1) {
             $consulta->where('gastos.semana_iso', (int) $semana);
-            $fichas['semana'] = 'Semana: '.\App\Support\SemanaIso::formatear((int) $semana);
+            $fichas['semana'] = 'Semana: '.SemanaIso::formatear((int) $semana);
         }
 
         $categoria = $this->idDe('categoria', array_keys($categorias));
@@ -193,12 +195,12 @@ class ListaGastos extends Component
 
         if (($minimo = $this->importeValido('minimo')) !== null) {
             $consulta->where('gastos.importe_con_iva', '>=', $minimo);
-            $fichas['minimo'] = 'Importe desde '.\App\Support\Formato::moneda($minimo);
+            $fichas['minimo'] = 'Importe desde '.Formato::moneda($minimo);
         }
 
         if (($maximo = $this->importeValido('maximo')) !== null) {
             $consulta->where('gastos.importe_con_iva', '<=', $maximo);
-            $fichas['maximo'] = 'Importe hasta '.\App\Support\Formato::moneda($maximo);
+            $fichas['maximo'] = 'Importe hasta '.Formato::moneda($maximo);
         }
 
         $adjunto = $this->filtro('adjunto', ['con', 'sin']);
@@ -245,7 +247,7 @@ class ListaGastos extends Component
 
         return view('livewire.gastos.lista-gastos', [
             'gastos' => $consulta->paginate($this->tamanoPagina()),
-            'total' => $total === '' ? '0.00' : $total,
+            'total' => $total,
             'categoriasOpciones' => $categorias,
             'cuentasOpciones' => $cuentas,
             'proyectosOpciones' => $proyectos,
