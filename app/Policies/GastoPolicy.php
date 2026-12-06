@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\EstatusRevision;
 use App\Enums\RolUsuario;
 use App\Models\Gasto;
 use App\Models\Usuario;
@@ -15,12 +16,11 @@ class GastoPolicy
     }
 
     // Editar: admin siempre; captura solo si el gasto no está revisado (sección 6, RN-12).
-    // La columna estatus_revision llega con los modelos de gastos (GAD-69): mientras no exista el atributo es null y no restringe.
     public function update(Usuario $user, Gasto $gasto): bool
     {
         return match ($user->rol) {
             RolUsuario::Admin => true,
-            RolUsuario::Captura => $gasto->getAttribute('estatus_revision') !== 'revisado',
+            RolUsuario::Captura => $gasto->estatus_revision !== EstatusRevision::Revisado,
             RolUsuario::Consulta => false,
         };
     }
