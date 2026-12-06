@@ -8,6 +8,8 @@ use App\Enums\RolUsuario;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Models\Categoria;
 use App\Models\Cuenta;
+use App\Models\Persona;
+use App\Models\Proyecto;
 use App\Models\Usuario;
 use App\Support\Dinero;
 use Illuminate\Support\Carbon;
@@ -54,9 +56,18 @@ final class ReglasDeGasto
     /** RN-12: Captura solo marca «falta comprobante»; revisar o regresar a «sin revisar» es del admin. */
     public static function validarEstatus(mixed $nuevo, ?EstatusRevision $actual, Usuario $usuario): void
     {
+        if ($nuevo === null) {
+            return;
+        }
+
         $nuevo = $nuevo instanceof EstatusRevision ? $nuevo : EstatusRevision::tryFrom((string) $nuevo);
 
-        if ($nuevo === null || $nuevo === $actual || $usuario->rol === RolUsuario::Admin) {
+        // Un valor que no es un estatus no se ignora: llegaría a la base como basura (o fallaría ahí)
+        if ($nuevo === null) {
+            throw new ReglaDeNegocioException('El estatus de revisión no es válido');
+        }
+
+        if ($nuevo === $actual || $usuario->rol === RolUsuario::Admin) {
             return;
         }
 
@@ -129,6 +140,14 @@ final class ReglasDeGasto
             throw new ReglaDeNegocioException('La cuenta debe existir y estar activa');
         }
 
+        if (filled($datos['proyecto_id'] ?? null) && ! Proyecto::query()->whereKey($datos['proyecto_id'])->exists()) {
+            throw new ReglaDeNegocioException('El proyecto debe existir');
+        }
+
+        if (filled($datos['beneficiario_id'] ?? null) && ! Persona::query()->whereKey($datos['beneficiario_id'])->exists()) {
+            throw new ReglaDeNegocioException('El beneficiario debe existir');
+        }
+
         $pideBeneficiario = in_array($categoria->grupo, [GrupoCategoria::Comisiones, GrupoCategoria::RepartoUtilidad], true);
 
         if ($pideBeneficiario && empty($datos['beneficiario_id'])) {
@@ -142,7 +161,7 @@ final class ReglasDeGasto
         $inicio = $datos['periodo_inicio'] ?? null;
         $fin = $datos['periodo_fin'] ?? null;
 
-        if (empty($inicio) || empty($fin)) {
+        if (trim((string) $inicio) === '' || trim((string) $fin) === '') {
             return;
         }
 
