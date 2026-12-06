@@ -14,7 +14,7 @@ use Livewire\Attributes\On;
  * El componente que lo use define modeloBorrable() y un método público que llama a borrarRegistro()
  * con la Action (o el borrado) correspondiente. La confirmación es <x-confirmar-borrado :motivo="true">.
  */
-trait ConBorrado // @phpstan-ignore trait.unused (primer uso real en GAD-58; hoy solo lo usa el componente de prueba)
+trait ConBorrado
 {
     /** Motivo opcional que escribe quien borra; va a bitacora.despues.motivo (RF-06). */
     public ?string $motivo = null;
