@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -56,7 +57,8 @@ class ListaGastos extends Component
         $this->borrarRegistro($gasto, fn () => $gasto->eliminarConMotivo($this->motivo), modal: 'borrar-gasto');
     }
 
-    /** Gasto que se está por borrar, para el resumen de la confirmación. */
+    /** Gasto que se está por borrar, para el resumen de la confirmación. Solo lo fija el servidor. */
+    #[Locked]
     public ?int $porBorrar = null;
 
     public function confirmarBorrado(int $id): void
