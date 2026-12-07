@@ -81,6 +81,22 @@ it('RF-32: preparar una acción abre la confirmación que dice cuántos gastos a
         ->assertSee('<strong>2</strong>', false);
 });
 
+it('RF-32: la ventana de «Cambiar categoría» ofrece solo categorías activas y el filtro las conserva todas', function () {
+    Categoria::factory()->create(['nombre' => 'Categoría vigente']);
+    Categoria::factory()->inactiva()->create(['nombre' => 'Categoría retirada']);
+    $gastos = Gasto::factory()->count(2)->create();
+
+    $html = Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->set('seleccion', $gastos->pluck('id')->map(fn ($id) => (string) $id)->all())
+        ->call('prepararAccionMasiva', 'cambiar_categoria')
+        ->html();
+
+    preg_match('/<select id="categoriaMasiva".*?<\/select>/s', $html, $ventana);
+
+    expect($ventana[0])->toContain('Categoría vigente')->not->toContain('Categoría retirada')
+        ->and($html)->toContain('Categoría retirada');
+});
+
 it('RF-32: sin gastos elegidos avisa y no abre la confirmación', function () {
     Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
         ->call('prepararAccionMasiva', 'revisado')

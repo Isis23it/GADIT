@@ -230,6 +230,8 @@ class ListaGastos extends Component
     public function render(): View
     {
         $categorias = Categoria::query()->orderBy('nombre')->pluck('nombre', 'id')->all();
+        // La ventana de acciones masivas solo ofrece categorías activas (la Action rechaza las inactivas)
+        $categoriasActivas = Categoria::query()->where('activa', true)->orderBy('nombre')->pluck('nombre', 'id')->all();
         $cuentas = Cuenta::query()->orderBy('nombre')->pluck('nombre', 'id')->all();
         $proyectos = Proyecto::query()->orderBy('nombre')->pluck('nombre', 'id')->all();
 
@@ -252,6 +254,7 @@ class ListaGastos extends Component
             'gastos' => $consulta->paginate($this->tamanoPagina()),
             'total' => $total,
             'categoriasOpciones' => $categorias,
+            'categoriasActivas' => $categoriasActivas,
             'cuentasOpciones' => $cuentas,
             'proyectosOpciones' => $proyectos,
             'gruposOpciones' => GrupoCategoria::cases(),

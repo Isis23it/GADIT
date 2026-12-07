@@ -294,7 +294,7 @@
                         <x-etiqueta para="categoriaMasiva" obligatorio>Categoría</x-etiqueta>
                         <select id="categoriaMasiva" wire:model="categoriaMasiva" aria-required="true" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
                             <option value="">Elige una categoría</option>
-                            @foreach ($categoriasOpciones as $id => $nombre)
+                            @foreach ($categoriasActivas as $id => $nombre)
                                 <option value="{{ $id }}">{{ $nombre }}</option>
                             @endforeach
                         </select>
