@@ -11,7 +11,7 @@ function llenarGasto($componente, array $cambios = [])
 
     $datos = [
         'fecha' => now('America/Mexico_City')->toDateString(),
-        'importe' => '1,160.00',
+        'importe' => '1,160.00', // con coma de millar: el formulario lo normaliza con Dinero::of; si cambia, fallan los tests del formulario
         'concepto' => 'Compra de concreto',
         'categoriaId' => $categoria->id,
         'cuentaId' => $cuenta->id,
