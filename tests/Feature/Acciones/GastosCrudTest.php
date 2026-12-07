@@ -150,17 +150,27 @@ it('RF-30: EditarGasto cambia el gasto con bloqueo optimista', function () {
     ])))->toThrow(ReglaDeNegocioException::class, 'Otra persona');
 });
 
-it('RN-12: un gasto revisado solo lo edita el admin', function () {
-    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
-    $datos = datosDeGasto(['categoria_id' => $gasto->categoria_id, 'cuenta_id' => $gasto->cuenta_id]);
-    $original = $gasto->concepto;
+it('RN-21: EditarGasto deja su fila en la bitácora', function () {
+    $admin = Usuario::factory()->admin()->create();
+    $gasto = Gasto::factory()->create();
 
-    expect($original)->not->toBe('Compra de concreto');
+    (new EditarGasto)->handle($admin, $gasto, (string) $gasto->updated_at, datosDeGasto([
+        'categoria_id' => $gasto->categoria_id,
+        'cuenta_id' => $gasto->cuenta_id,
+    ]));
+
+    expect(Bitacora::where('tabla', 'gastos')->where('registro_id', $gasto->id)
+        ->where('accion', AccionBitacora::Editar)->exists())->toBeTrue();
+});
+
+it('RN-12: un gasto revisado solo lo edita el admin', function () {
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create(['concepto' => 'Concepto original']);
+    $datos = datosDeGasto(['categoria_id' => $gasto->categoria_id, 'cuenta_id' => $gasto->cuenta_id]);
 
     expect(fn () => (new EditarGasto)->handle(Usuario::factory()->create(), $gasto, (string) $gasto->updated_at, $datos))
         ->toThrow(ReglaDeNegocioException::class, 'revisado');
 
-    expect($gasto->fresh()->concepto)->toBe($original);
+    expect($gasto->fresh()->concepto)->toBe('Concepto original');
 
     $editado = (new EditarGasto)->handle(Usuario::factory()->admin()->create(), $gasto, (string) $gasto->updated_at, $datos);
 
