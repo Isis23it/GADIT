@@ -92,11 +92,11 @@ final class ReglasDeFactura
         $completos = $actual === null ? $validados : [...self::atributos($actual), ...$validados];
         $contratoId = (int) $completos['contrato_id'];
 
-        $porFacturar = Dinero::of((string) (ContratoResumen::query()->find($contratoId)?->por_facturar ?? '0'));
+        $porFacturar = Dinero::of((string) (ContratoResumen::query()->find($contratoId)?->getAttribute('por_facturar') ?? '0'));
 
         // Al editar, lo que esta factura ya suma al facturado no cuenta dos veces
         if ($actual !== null && $actual->estatus === EstatusFactura::Emitida && (int) $actual->contrato_id === $contratoId) {
-            $porFacturar = $porFacturar->plus((string) (FacturaResumen::query()->find($actual->id)?->subtotal ?? '0'));
+            $porFacturar = $porFacturar->plus((string) (FacturaResumen::query()->find($actual->id)?->getAttribute('subtotal') ?? '0'));
         }
 
         $exceso = self::subtotal($completos)->minus($porFacturar);
@@ -236,7 +236,11 @@ final class ReglasDeFactura
         }
     }
 
-    /** RN-04: método de pago obligatorio en facturas nuevas; PPD fija la forma en 99 y PUE la exige. @param  array<string, mixed>  $c */
+    /**
+     * RN-04: método de pago obligatorio en facturas nuevas; PPD fija la forma en 99 y PUE la exige.
+     *
+     * @param  array<string, mixed>  $c
+     */
     private static function validarPago(array &$c, bool $nueva): void
     {
         if ($c['metodo_pago'] === null) {
@@ -338,7 +342,11 @@ final class ReglasDeFactura
         return $fecha;
     }
 
-    /** Deja importe y porcentajes con dos decimales y sin comas, listos para guardar. @param  array<string, mixed>  $c */
+    /**
+     * Deja importe y porcentajes con dos decimales y sin comas, listos para guardar.
+     *
+     * @param  array<string, mixed>  $c
+     */
     private static function validarImportes(array &$c, ?Factura $actual): void
     {
         $importe = self::numero($c['importe'] ?? null, 'El importe');

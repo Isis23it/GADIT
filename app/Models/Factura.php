@@ -11,8 +11,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** Las facturas se cancelan, no se borran (RN-20). Subtotal, IVA, total y saldo salen de `v_facturas`. */
+/**
+ * Las facturas se cancelan, no se borran (RN-20). Subtotal, IVA, total y saldo salen de `v_facturas`.
+ *
+ * @property MetodoPago|null $metodo_pago
+ * @property TipoFactura $tipo
+ * @property EstatusFactura $estatus
+ * @property Carbon $fecha_emision
+ * @property Carbon|null $fecha_vencimiento
+ */
 class Factura extends Model
 {
     /** @use HasFactory<FacturaFactory> */
