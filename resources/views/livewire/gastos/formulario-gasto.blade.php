@@ -100,11 +100,17 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-etiqueta para="periodoInicio" :obligatorio="false">Inicio del periodo</x-etiqueta>
-                    <input id="periodoInicio" type="date" wire:model="periodoInicio" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <input id="periodoInicio" type="date" wire:model="periodoInicio"
+                           @error('periodoInicio') aria-invalid="true" aria-describedby="periodoInicio-error" @enderror
+                           class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <x-error-campo para="periodoInicio" />
                 </div>
                 <div>
                     <x-etiqueta para="periodoFin" :obligatorio="false">Fin del periodo</x-etiqueta>
-                    <input id="periodoFin" type="date" wire:model="periodoFin" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <input id="periodoFin" type="date" wire:model="periodoFin"
+                           @error('periodoFin') aria-invalid="true" aria-describedby="periodoFin-error" @enderror
+                           class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <x-error-campo para="periodoFin" />
                 </div>
             </div>
         @endif
