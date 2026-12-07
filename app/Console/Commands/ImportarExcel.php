@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Importacion\ImportarGastos;
 use App\Actions\Importacion\LeerHojasExcel;
 use App\Actions\Importacion\VerificarPrecondiciones;
 use Illuminate\Console\Command;
@@ -52,16 +53,19 @@ class ImportarExcel extends Command
         }
 
         // IMP-03: todo o nada
+        $resultados = [];
         $errores = [];
 
         DB::beginTransaction();
         try {
-            // shortcut: procesamiento de partidas va en GAD-80 (GADIT/GADIT 2) y GAD-81 (CONCENTRADO)
+            $resultados['gadit'] = $this->procesarGadit($hojas['gadit']);
+            $resultados['gadit2'] = $this->procesarGadit2($hojas['gadit2']);
+            $resultados['concentrado'] = $this->procesarConcentrado($hojas['concentrado']);
+
             $errores = array_merge(
-                $errores,
-                $this->procesarGadit($hojas['gadit']),
-                $this->procesarGadit2($hojas['gadit2']),
-                $this->procesarConcentrado($hojas['concentrado']),
+                $resultados['gadit']['errores'],
+                $resultados['gadit2']['errores'],
+                $resultados['concentrado']['errores'],
             );
 
             if ($errores || $simular) {
@@ -75,74 +79,122 @@ class ImportarExcel extends Command
             throw $e;
         }
 
-        $this->emitirReporte(basename($ruta), $sha256, $simular, $errores);
-        $this->guardarJson(basename($ruta), $sha256, $simular, $errores);
+        $this->emitirReporte(basename($ruta), $sha256, $simular, $resultados);
+        $this->guardarJson(basename($ruta), $sha256, $simular, $resultados);
 
         return $errores ? self::FAILURE : self::SUCCESS;
     }
 
-    // ── stubs ─────────────────────────────────────────────────────────────────
+    // ── procesadores ─────────────────────────────────────────────────────────
 
     /**
      * @param  list<list<mixed>>  $filas
-     * @return list<string>
+     * @return array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}
      */
     private function procesarGadit(array $filas): array
     {
-        return [];
+        return (new ImportarGastos)->handle('GADIT', $filas);
     }
 
     /**
      * @param  list<list<mixed>>  $filas
-     * @return list<string>
+     * @return array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}
      */
     private function procesarGadit2(array $filas): array
     {
-        return [];
+        return (new ImportarGastos)->handle('GADIT 2', $filas);
     }
 
     /**
      * @param  list<list<mixed>>  $filas
-     * @return list<string>
+     * @return array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}
      */
     private function procesarConcentrado(array $filas): array
     {
-        return [];
+        // shortcut: implementado en GAD-81 (IMP-14 a IMP-19)
+        return ['importados' => 0, 'ya_existentes' => 0, 'errores' => [], 'total_excel' => null, 'sin_mapear' => []];
     }
 
     // ── salida ────────────────────────────────────────────────────────────────
 
-    /** @param list<string> $errores */
-    private function emitirReporte(string $nombre, string $sha256, bool $simular, array $errores): void
+    /** @param array<string, array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}> $resultados */
+    private function emitirReporte(string $nombre, string $sha256, bool $simular, array $resultados): void
     {
         $modo = $simular ? 'simulacro' : 'real';
         $this->info("Archivo : {$nombre}");
         $this->info("SHA-256 : {$sha256}");
         $this->info("Modo    : {$modo}");
+        $this->line('');
 
-        if ($errores) {
+        $etiquetasSinMapear = [];
+
+        foreach (['gadit' => 'GADIT', 'gadit2' => 'GADIT 2', 'concentrado' => 'CONCENTRADO'] as $clave => $etiqueta) {
+            $r = $resultados[$clave] ?? [];
+            $imp = $r['importados'] ?? 0;
+            $ya = $r['ya_existentes'] ?? 0;
+            $err = count($r['errores'] ?? []);
+            $this->line(sprintf('  [%-11s] importados: %4d  ya existentes: %4d  errores: %d', $etiqueta, $imp, $ya, $err));
+
+            foreach ($r['sin_mapear'] ?? [] as $etiq => $cnt) {
+                $etiquetasSinMapear[$etiq] = ($etiquetasSinMapear[$etiq] ?? 0) + $cnt;
+            }
+        }
+
+        if ($etiquetasSinMapear) {
+            $this->line('');
+            $this->warn('Etiquetas de categoría sin mapear (IMP-09):');
+            foreach ($etiquetasSinMapear as $etiq => $cnt) {
+                $this->line("  {$etiq}: {$cnt} ".($cnt === 1 ? 'partida' : 'partidas'));
+            }
+        }
+
+        $erroresTodos = array_merge(
+            $resultados['gadit']['errores'] ?? [],
+            $resultados['gadit2']['errores'] ?? [],
+            $resultados['concentrado']['errores'] ?? [],
+        );
+
+        if ($erroresTodos) {
+            $this->line('');
             $this->error('Errores encontrados:');
-            foreach ($errores as $e) {
+            foreach ($erroresTodos as $e) {
                 $this->line("  • {$e}");
             }
         } else {
+            $this->line('');
             $this->info($simular ? 'Sin errores (no se guardaron cambios).' : 'Importación completada.');
         }
     }
 
-    /** @param list<string> $errores */
-    private function guardarJson(string $nombre, string $sha256, bool $simular, array $errores): void
+    /** @param array<string, array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}> $resultados */
+    private function guardarJson(string $nombre, string $sha256, bool $simular, array $resultados): void
     {
         $ts = now()->format('Ymd-His');
         $sufijo = $simular ? '-simulacro' : '';
         $archivo = "importaciones/{$ts}{$sufijo}.json";
+
+        $erroresTodos = array_merge(
+            $resultados['gadit']['errores'] ?? [],
+            $resultados['gadit2']['errores'] ?? [],
+            $resultados['concentrado']['errores'] ?? [],
+        );
 
         Storage::put($archivo, (string) json_encode([
             'archivo' => $nombre,
             'sha256' => $sha256,
             'modo' => $simular ? 'simulacro' : 'real',
             'fecha' => now()->toIso8601String(),
-            'errores' => $errores,
+            'gadit' => [
+                'importados' => $resultados['gadit']['importados'] ?? 0,
+                'ya_existentes' => $resultados['gadit']['ya_existentes'] ?? 0,
+                'sin_mapear' => $resultados['gadit']['sin_mapear'] ?? [],
+            ],
+            'gadit2' => [
+                'importados' => $resultados['gadit2']['importados'] ?? 0,
+                'ya_existentes' => $resultados['gadit2']['ya_existentes'] ?? 0,
+                'sin_mapear' => $resultados['gadit2']['sin_mapear'] ?? [],
+            ],
+            'errores' => $erroresTodos,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 }
