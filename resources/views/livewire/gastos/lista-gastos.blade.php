@@ -121,6 +121,24 @@
 
     <x-listado.fichas :fichas="$fichas" />
 
+    @can('create', \App\Models\Gasto::class)
+        @if (count($seleccion) > 0)
+            <div class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3" role="region" aria-label="Acciones sobre los gastos elegidos">
+                <p class="text-sm font-medium text-blue-900" role="status">{{ count($seleccion) === 1 ? '1 gasto elegido' : count($seleccion).' gastos elegidos' }}</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <button type="button" wire:click="prepararAccionMasiva('asignar_proyecto')" class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Asignar proyecto</button>
+                    <button type="button" wire:click="prepararAccionMasiva('cambiar_categoria')" class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Cambiar categoría</button>
+                    <button type="button" wire:click="prepararAccionMasiva('falta_comprobante')" class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Falta comprobante</button>
+                    @can('delete', new \App\Models\Gasto)
+                        <button type="button" wire:click="prepararAccionMasiva('revisado')" class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Marcar revisado</button>
+                        <button type="button" wire:click="prepararAccionMasiva('eliminar')" class="min-h-11 rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50">Eliminar</button>
+                    @endcan
+                    <button type="button" wire:click="limpiarSeleccion" class="min-h-11 px-3 text-sm text-blue-700 hover:underline">Quitar selección</button>
+                </div>
+            </div>
+        @endif
+    @endcan
+
     <x-listado.resumen :total="$gastos->total()" :suma="\App\Support\Formato::moneda($total)" class="mt-3" />
 
     @if ($gastos->total() === 0)
@@ -138,6 +156,12 @@
                 <caption class="sr-only">Lista de gastos</caption>
                 <thead class="bg-gray-50 text-left text-gray-600 lg:sticky lg:top-0">
                     <tr>
+                        @can('create', \App\Models\Gasto::class)
+                            <th scope="col" class="w-12 px-2 py-0">
+                                <button type="button" wire:click="seleccionarPagina({{ json_encode($gastos->pluck('id')->all()) }})"
+                                        class="min-h-11 whitespace-nowrap px-2 text-xs font-medium text-blue-700 hover:underline">Elegir página</button>
+                            </th>
+                        @endcan
                         <x-listado.encabezado columna="fecha" :orden="$ordenActivo" :direccion="$direccionActiva">Fecha</x-listado.encabezado>
                         <x-listado.encabezado columna="semana" :orden="$ordenActivo" :direccion="$direccionActiva">Semana</x-listado.encabezado>
                         <x-listado.encabezado columna="concepto" :orden="$ordenActivo" :direccion="$direccionActiva">Concepto</x-listado.encabezado>
@@ -154,6 +178,14 @@
                 <tbody class="divide-y divide-gray-200">
                     @foreach ($gastos as $gasto)
                         <tr wire:key="fila-{{ $gasto->id }}">
+                            @can('create', \App\Models\Gasto::class)
+                                <td class="px-2 py-0">
+                                    <label class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                        <input type="checkbox" wire:model.live="seleccion" value="{{ $gasto->id }}" class="h-5 w-5 rounded border-gray-300 text-blue-700 focus:ring-blue-700">
+                                        <span class="sr-only">Elegir el gasto {{ $gasto->concepto }}</span>
+                                    </label>
+                                </td>
+                            @endcan
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ \App\Support\Formato::fecha($gasto->fecha) }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ \App\Support\SemanaIso::formatear((int) $gasto->semana_iso) }}</td>
                             <td class="px-4 py-3 font-medium text-gray-900">{{ $gasto->concepto }}</td>
@@ -191,7 +223,13 @@
             @foreach ($gastos as $gasto)
                 <li wire:key="tarjeta-{{ $gasto->id }}" class="rounded-xl border border-gray-200 bg-white px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
-                        <p class="font-semibold text-gray-900">{{ $gasto->concepto }}</p>
+                        @can('create', \App\Models\Gasto::class)
+                            <label class="-ml-2 -mt-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                <input type="checkbox" wire:model.live="seleccion" value="{{ $gasto->id }}" class="h-5 w-5 rounded border-gray-300 text-blue-700 focus:ring-blue-700">
+                                <span class="sr-only">Elegir el gasto {{ $gasto->concepto }}</span>
+                            </label>
+                        @endcan
+                        <p class="min-w-0 flex-1 font-semibold text-gray-900">{{ $gasto->concepto }}</p>
                         <p class="whitespace-nowrap font-semibold tabular-nums text-gray-900">{{ \App\Support\Formato::moneda($gasto->importe_con_iva) }}</p>
                     </div>
                     <p class="text-sm text-gray-700">{{ \App\Support\Formato::fecha($gasto->fecha) }} · {{ \App\Support\SemanaIso::formatear((int) $gasto->semana_iso) }}</p>
@@ -225,5 +263,57 @@
                 <p>{{ \App\Support\Formato::fecha($porBorrarGasto->fecha) }} · {{ $porBorrarGasto->concepto }} · {{ \App\Support\Formato::moneda($porBorrarGasto->importe_con_iva) }}</p>
             @endif
         </x-confirmar-borrado>
+    @endcan
+
+    @can('create', \App\Models\Gasto::class)
+        <x-modal nombre="accion-masiva" :titulo="match ($accionMasiva) { 'asignar_proyecto' => 'Asignar proyecto', 'cambiar_categoria' => 'Cambiar categoría', 'falta_comprobante' => 'Marcar «falta comprobante»', 'revisado' => 'Marcar como revisados', 'eliminar' => 'Eliminar gastos', default => 'Acción sobre gastos' }" ancho="md">
+            <div class="space-y-4 text-sm text-gray-900">
+                @if ($errorMasivo)
+                    <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800" role="alert">{{ $errorMasivo }}</p>
+                @endif
+
+                <p>
+                    Esto afectará a <strong>{{ count($seleccion) }}</strong> {{ count($seleccion) === 1 ? 'gasto' : 'gastos' }}.
+                    @if (in_array($accionMasiva, ['asignar_proyecto', 'cambiar_categoria', 'falta_comprobante'], true) && ! auth()->user()->can('delete', new \App\Models\Gasto))
+                        Los gastos ya revisados se omiten.
+                    @endif
+                </p>
+
+                @if ($accionMasiva === 'asignar_proyecto')
+                    <div>
+                        <x-etiqueta para="proyectoMasivo" obligatorio>Proyecto</x-etiqueta>
+                        <select id="proyectoMasivo" wire:model="proyectoMasivo" aria-required="true" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                            <option value="">Elige un proyecto</option>
+                            @foreach ($proyectosOpciones as $id => $nombre)
+                                <option value="{{ $id }}">{{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @elseif ($accionMasiva === 'cambiar_categoria')
+                    <div>
+                        <x-etiqueta para="categoriaMasiva" obligatorio>Categoría</x-etiqueta>
+                        <select id="categoriaMasiva" wire:model="categoriaMasiva" aria-required="true" class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                            <option value="">Elige una categoría</option>
+                            @foreach ($categoriasOpciones as $id => $nombre)
+                                <option value="{{ $id }}">{{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @elseif ($accionMasiva === 'eliminar')
+                    <div>
+                        <label for="motivoMasivo" class="block font-medium">Motivo (opcional)</label>
+                        <textarea id="motivoMasivo" rows="3" wire:model="motivoMasivo" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"></textarea>
+                    </div>
+                @endif
+            </div>
+
+            <x-slot:pie>
+                <button type="button" x-on:click="cerrar(true)" class="min-h-11 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50">Cancelar</button>
+                <button type="button" wire:click="confirmarAccionMasiva" wire:loading.attr="disabled" wire:target="confirmarAccionMasiva"
+                        class="min-h-11 rounded-md {{ $accionMasiva === 'eliminar' ? 'bg-red-700 hover:bg-red-800' : 'bg-blue-700 hover:bg-blue-800' }} px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
+                    {{ $accionMasiva === 'eliminar' ? 'Eliminar' : 'Confirmar' }}
+                </button>
+            </x-slot:pie>
+        </x-modal>
     @endcan
 </div>

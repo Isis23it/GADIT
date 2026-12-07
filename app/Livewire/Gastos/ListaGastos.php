@@ -4,6 +4,7 @@ namespace App\Livewire\Gastos;
 
 use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
+use App\Livewire\Concerns\ConAccionesMasivas;
 use App\Livewire\Concerns\ConBorrado;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Categoria;
@@ -27,7 +28,7 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Gastos'])]
 class ListaGastos extends Component
 {
-    use ConBorrado, ConListado;
+    use ConAccionesMasivas, ConBorrado, ConListado;
 
     /** Clave pública de la columna => columna de la tabla. */
     private const COLUMNAS = [
