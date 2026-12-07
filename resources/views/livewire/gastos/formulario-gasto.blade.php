@@ -122,7 +122,7 @@
             <x-error-campo para="observaciones" />
         </div>
 
-        <details class="rounded-lg border border-gray-200 bg-white px-3 py-2">
+        <details @if ($errors->hasAny(['ivaIncluido', 'cfdiUuid'])) open @endif class="rounded-lg border border-gray-200 bg-white px-3 py-2">
             <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium text-gray-700">Más datos <span class="font-normal text-gray-600">(IVA incluido, UUID del CFDI, estatus)</span></summary>
             <div class="space-y-4 pb-3">
                 <div>
@@ -135,7 +135,9 @@
                 <div>
                     <x-etiqueta para="cfdiUuid" :obligatorio="false">UUID del CFDI</x-etiqueta>
                     <input id="cfdiUuid" type="text" wire:model="cfdiUuid" maxlength="36" autocomplete="off"
+                           @error('cfdiUuid') aria-invalid="true" aria-describedby="cfdiUuid-error" @enderror
                            class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <x-error-campo para="cfdiUuid" />
                 </div>
                 <div>
                     <x-etiqueta para="estatusRevision" :obligatorio="false">Estatus de revisión</x-etiqueta>

@@ -72,6 +72,23 @@ it('RF-30: un importe que no es número se rechaza bajo el campo', function () {
         ->assertHasErrors(['importe']);
 });
 
+it('RF-03: un error en «Más datos» abre el bloque y se muestra bajo el campo enlazado', function () {
+    $this->actingAs(Usuario::factory()->create());
+
+    $componente = llenarGasto(Livewire::test(FormularioGasto::class));
+
+    expect($componente->html())->not->toMatch('/<details[^>]*\sopen\b/');
+
+    $html = $componente->set('cfdiUuid', str_repeat('a', 37))
+        ->call('guardar')
+        ->assertHasErrors(['cfdiUuid'])
+        ->html();
+
+    expect($html)->toMatch('/<details[^>]*\sopen\b/')
+        ->and($html)->toContain('id="cfdiUuid-error"')
+        ->and($html)->toContain('aria-describedby="cfdiUuid-error"');
+});
+
 it('RN-10: una regla de negocio se muestra en el aviso rojo y no guarda', function () {
     $this->actingAs(Usuario::factory()->create());
 
