@@ -165,7 +165,7 @@ final class ReglasDeGasto
             return;
         }
 
-        if (Carbon::parse((string) $fin)->lt(Carbon::parse((string) $inicio))) {
+        if (Carbon::parse((string) $fin, self::ZONA)->lt(Carbon::parse((string) $inicio, self::ZONA))) {
             throw new ReglaDeNegocioException('El fin del periodo no puede ser menor que el inicio');
         }
     }
