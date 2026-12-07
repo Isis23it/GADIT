@@ -18,6 +18,20 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+/**
+ * @property-read object $resumen
+ * @property-read object $vencidas
+ * @property-read string $gastosPeriodo
+ * @property-read Collection<int, SaldoCuenta> $saldoCuentas
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, ContratoResumen> $contratos
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, FacturaResumen> $facturasConSaldo
+ * @property-read Collection<int, \stdClass> $reparto
+ * @property-read string $saldoTotal
+ * @property-read Collection<int, \stdClass> $gastosSemana
+ * @property-read Collection<int, array{grupo: string, label: string, total: string}> $gastosPorGrupo
+ * @property-read Collection<int, \stdClass> $rentabilidad
+ * @property-read array<string, int> $alertas
+ */
 #[Layout('layouts.app', ['title' => 'Tablero'])]
 class Tablero extends Component
 {
@@ -42,8 +56,8 @@ class Tablero extends Component
 
         return match ($this->periodo) {
             'semana_actual' => [
-                'desde' => $hoy->clone()->startOfIsoWeek()->toDateString(),
-                'hasta' => $hoy->clone()->endOfIsoWeek()->toDateString(),
+                'desde' => $hoy->clone()->startOfWeek(1)->toDateString(),
+                'hasta' => $hoy->clone()->endOfWeek(0)->toDateString(),
             ],
             'mes_actual' => [
                 'desde' => $hoy->clone()->startOfMonth()->toDateString(),
@@ -72,8 +86,8 @@ class Tablero extends Component
         $r = DB::table('v_resumen_general')->first();
 
         $campos = ['contratado_sin_iva', 'facturado_sin_iva', 'cobrado_sin_iva', 'iva_cobrado',
-                   'gastos_total', 'cxp_saldo', 'prestamos_saldo', 'reparto_pagado',
-                   'utilidad_caja', 'utilidad_antes_reparto'];
+            'gastos_total', 'cxp_saldo', 'prestamos_saldo', 'reparto_pagado',
+            'utilidad_caja', 'utilidad_antes_reparto'];
 
         $datos = [];
         foreach ($campos as $campo) {
@@ -106,24 +120,36 @@ class Tablero extends Component
             $q->whereBetween('fecha', [$rango['desde'], $rango['hasta']]);
         }
 
-        return (string) ($q->sum('importe_con_iva') ?? 0);
+        return (string) $q->sum('importe_con_iva');
     }
 
-    /** Colección de v_saldo_cuentas para la tabla y el contador de negativas. */
+    /**
+     * Colección de v_saldo_cuentas para la tabla y el contador de negativas.
+     *
+     * @return Collection<int, SaldoCuenta>
+     */
     #[Computed]
     public function saldoCuentas(): Collection
     {
         return SaldoCuenta::orderBy('nombre')->get();
     }
 
-    /** Contratos ordenados de mayor a menor por_cobrar. */
+    /**
+     * Contratos ordenados de mayor a menor por_cobrar.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, ContratoResumen>
+     */
     #[Computed]
     public function contratos(): \Illuminate\Database\Eloquent\Collection
     {
         return ContratoResumen::orderByDesc('por_cobrar')->get();
     }
 
-    /** Facturas con saldo pendiente (hasta 10), vencidas primero. */
+    /**
+     * Facturas con saldo pendiente (hasta 10), vencidas primero.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, FacturaResumen>
+     */
     #[Computed]
     public function facturasConSaldo(): \Illuminate\Database\Eloquent\Collection
     {
@@ -135,17 +161,22 @@ class Tablero extends Component
             ->get();
     }
 
-    /** Esquema de reparto vigente con importes como string (DEC-03). */
+    /**
+     * Esquema de reparto vigente con importes como string (DEC-03).
+     *
+     * @return Collection<int, \stdClass>
+     */
     #[Computed]
     public function reparto(): Collection
     {
+        // @phpstan-ignore-next-line return.type
         return DB::table('v_reparto_utilidad')->get()->map(fn (object $r) => (object) [
-            'persona_id'     => $r->persona_id,
-            'socio'          => $r->socio,
-            'porcentaje'     => (string) ($r->porcentaje ?? 0),
+            'persona_id' => $r->persona_id,
+            'socio' => $r->socio,
+            'porcentaje' => (string) ($r->porcentaje ?? 0),
             'le_corresponde' => (string) ($r->le_corresponde ?? 0),
-            'ya_entregado'   => (string) ($r->ya_entregado ?? 0),
-            'pendiente'      => (string) ($r->pendiente ?? 0),
+            'ya_entregado' => (string) ($r->ya_entregado ?? 0),
+            'pendiente' => (string) ($r->pendiente ?? 0),
         ]);
     }
 
@@ -156,7 +187,11 @@ class Tablero extends Component
         return (string) DB::table('v_saldo_cuentas')->sum('saldo');
     }
 
-    /** Últimas 12 semanas (ascendentes) para la gráfica de semana. */
+    /**
+     * Últimas 12 semanas (ascendentes) para la gráfica de semana.
+     *
+     * @return Collection<int, \stdClass>
+     */
     #[Computed]
     public function gastosSemana(): Collection
     {
@@ -171,6 +206,8 @@ class Tablero extends Component
     /**
      * Gasto por grupo en el periodo seleccionado, ordenado de mayor a menor,
      * con la etiqueta del enum lista para Chart.js.
+     *
+     * @return Collection<int, array{grupo: string, label: string, total: string}>
      */
     #[Computed]
     public function gastosPorGrupo(): Collection
@@ -188,13 +225,17 @@ class Tablero extends Component
         }
 
         return $q->get()->map(fn (object $fila) => [
-            'grupo'  => $fila->grupo,
-            'label'  => GrupoCategoria::from($fila->grupo)->label(),
-            'total'  => (string) $fila->total,
+            'grupo' => (string) $fila->grupo,
+            'label' => GrupoCategoria::from($fila->grupo)->label(),
+            'total' => (string) $fila->total,
         ]);
     }
 
-    /** Rentabilidad por proyecto. */
+    /**
+     * Rentabilidad por proyecto.
+     *
+     * @return Collection<int, \stdClass>
+     */
     #[Computed]
     public function rentabilidad(): Collection
     {
@@ -231,10 +272,10 @@ class Tablero extends Component
             ->count();
 
         $resultado = [
-            'facturas_vencidas'      => (int) $this->vencidas->conteo,
+            'facturas_vencidas' => (int) $this->vencidas->conteo,
             'complementos_pendientes' => $complementos,
-            'cxp_proximas'           => $cxpProximas,
-            'gastos_sin_proyecto'    => $sinProyecto,
+            'cxp_proximas' => $cxpProximas,
+            'gastos_sin_proyecto' => $sinProyecto,
             'gastos_sin_comprobante' => $sinComprobante,
         ];
 
@@ -254,15 +295,15 @@ class Tablero extends Component
     public function render(): View
     {
         return view('livewire.tablero.tablero', [
-            'fmt'              => Formato::class,
+            'fmt' => Formato::class,
             'etiquetasAlertas' => [
-                'facturas_vencidas'       => 'Facturas vencidas',
+                'facturas_vencidas' => 'Facturas vencidas',
                 'complementos_pendientes' => 'Complementos pendientes',
-                'cxp_proximas'            => 'CxP próximas a vencer',
-                'gastos_sin_proyecto'     => 'Gastos sin proyecto',
-                'gastos_sin_comprobante'  => 'Sin comprobante',
-                'cuentas_negativas'       => 'Cuentas en negativo',
-                'prestamos_con_saldo'     => 'Préstamos con saldo',
+                'cxp_proximas' => 'CxP próximas a vencer',
+                'gastos_sin_proyecto' => 'Gastos sin proyecto',
+                'gastos_sin_comprobante' => 'Sin comprobante',
+                'cuentas_negativas' => 'Cuentas en negativo',
+                'prestamos_con_saldo' => 'Préstamos con saldo',
             ],
         ]);
     }

@@ -65,7 +65,7 @@ it('RF-60: cambiar el periodo actualiza la tarjeta de gastos del periodo', funct
     $user = Usuario::factory()->admin()->create();
 
     Gasto::factory()->create([
-        'fecha'           => now()->startOfMonth()->toDateString(),
+        'fecha' => now()->startOfMonth()->toDateString(),
         'importe_con_iva' => '2500.00',
     ]);
 
