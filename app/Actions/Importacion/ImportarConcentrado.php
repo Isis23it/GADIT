@@ -43,11 +43,10 @@ class ImportarConcentrado extends Action
 
     /**
      * @param  list<list<mixed>>  $filas
-     * @return array{errores: list<string>, advertencias: list<string>, importados: array{contratos: int, facturas: int, cobros: int}, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
+     * @return array{errores: list<string>, advertencias: list<string>, importados: int, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
      */
     public function handle(array $filas): array
     {
-        // Reset state for reuse
         $this->errores = [];
         $this->advertencias = [];
         $this->contratos = [];
@@ -64,10 +63,24 @@ class ImportarConcentrado extends Action
             return $this->resultado();
         }
 
-        // IMP-15: locate blocks by anchor in column C (index 2)
-        $bloqueContratos = $this->localizarBloque($filas, 'No PEDIDO', null, 2);
-        $bloqueFacturas = $this->localizarBloque($filas, 'CLIENTE', null, 3);
-        $bloqueCobros = $this->localizarBloque($filas, 'FECHA', 'FAC', 2);
+        // IMP-15: locate blocks by anchor; missing anchor = error per block.
+        $bloqueContratos = $this->localizarBloque($filas, 'No PEDIDO', null);
+        if ($bloqueContratos === null) {
+            $this->errores[] = 'Bloque de contratos no encontrado (ancla «No PEDIDO» ausente).';
+            $bloqueContratos = [];
+        }
+
+        $bloqueFacturas = $this->localizarBloque($filas, 'CLIENTE', null);
+        if ($bloqueFacturas === null) {
+            $this->errores[] = 'Bloque de facturas no encontrado (ancla «CLIENTE» ausente).';
+            $bloqueFacturas = [];
+        }
+
+        $bloqueCobros = $this->localizarBloque($filas, 'FECHA', 'FAC');
+        if ($bloqueCobros === null) {
+            $this->errores[] = 'Bloque de cobros no encontrado (ancla «FECHA/FAC» ausente).';
+            $bloqueCobros = [];
+        }
 
         $this->importarContratos($bloqueContratos);
         $this->importarFacturas($bloqueFacturas);
@@ -113,7 +126,7 @@ class ImportarConcentrado extends Action
 
             try {
                 $importe = $this->parsearImporte($cols[3] ?? null);
-            } catch (\InvalidArgumentException $e) {
+            } catch (\InvalidArgumentException) {
                 $this->errores[] = "Fila {$nFila}: importe no numérico en contrato «{$clave}».";
 
                 continue;
@@ -159,7 +172,13 @@ class ImportarConcentrado extends Action
                 continue;
             }
 
+            // IMP-17: fecha vacía es error (columna NOT NULL).
             $fechaEmision = $this->parsearFecha($cols[4] ?? null);
+            if ($fechaEmision === null) {
+                $this->errores[] = "Fila {$nFila}: fecha de emisión vacía en factura «{$folio}».";
+
+                continue;
+            }
             if ($fechaEmision === false) {
                 $this->errores[] = "Fila {$nFila}: fecha de emisión inválida en factura «{$folio}».";
 
@@ -210,15 +229,15 @@ class ImportarConcentrado extends Action
                     ->dividedBy($importeBD, 4, RoundingMode::HalfUp)
                     ->toScale(2, RoundingMode::HalfUp);
 
-            // IVA check
+            // DEC-03: IVA check con BigDecimal; sin float ni round() de PHP.
             $ivaExcel = $cols[10] ?? null;
             if (! is_null($ivaExcel) && (string) $ivaExcel !== '') {
-                $ivaExcelVal = (float) $ivaExcel;
-                // expected_iva = ROUND((importe - retencion) * 16 / 100, 2)
+                $ivaExcelBD = BigDecimal::of(sprintf('%.6F', (float) $ivaExcel))->toScale(2, RoundingMode::HalfUp);
                 $subtotal = $importeBD->minus($retencionImporte);
-                $ivaEsperado = round((float) $subtotal->toFloat() * 16 / 100, 2);
-                if (abs($ivaExcelVal - $ivaEsperado) > 0.01) {
-                    $this->errores[] = "Fila {$nFila}: IVA incorrecto en factura «{$folio}» (Excel: {$ivaExcelVal}, esperado: {$ivaEsperado}).";
+                $ivaEsperado = $subtotal->multipliedBy('16')->dividedBy('100', 2, RoundingMode::HalfUp);
+                $diferencia = $ivaExcelBD->minus($ivaEsperado)->abs();
+                if ($diferencia->isGreaterThan(BigDecimal::of('0.01'))) {
+                    $this->errores[] = "Fila {$nFila}: IVA incorrecto en factura «{$folio}» (Excel: {$ivaExcelBD}, esperado: {$ivaEsperado}).";
 
                     continue;
                 }
@@ -252,8 +271,7 @@ class ImportarConcentrado extends Action
     /** @param list<array{excelFila: int, cols: list<mixed>}> $bloque */
     private function importarCobros(array $bloque): void
     {
-        // fetch cuenta once
-        $cuentaId = Cuenta::where('nombre', 'Banco del Bajío (GADIT)')->value('id');
+        $cuentaId = Cuenta::where('nombre', config('importacion.cuenta_concentrado'))->value('id');
 
         foreach ($bloque as ['excelFila' => $nFila, 'cols' => $cols]) {
             $fecha = $this->parsearFecha($cols[2] ?? null);
@@ -282,18 +300,18 @@ class ImportarConcentrado extends Action
             $ivaRaw = $cols[5] ?? null;
             $iva = (string) BigDecimal::of(sprintf('%.6F', (float) $ivaRaw))->toScale(2, RoundingMode::HalfUp);
 
-            // RN-05: cumulative cobro sum must not exceed factura subtotal
+            // RN-05: acumulado de cobros no debe superar el subtotal de la factura.
+            // Subtotal = importe − ROUND(importe × pct / 100, 2), igual que v_facturas.
             $facturaId = $factura->id;
             $acumulado = isset($this->sumaCobrosPorFactura[$facturaId])
                 ? BigDecimal::of($this->sumaCobrosPorFactura[$facturaId])
                 : BigDecimal::of('0');
             $nuevoAcumulado = $acumulado->plus(BigDecimal::of($importe));
 
-            // subtotal = importe * (1 - retencion_pct / 100)
             $retencionPct = BigDecimal::of((string) $factura->retencion_pct);
-            $subtotal = BigDecimal::of((string) $factura->importe)
-                ->multipliedBy(BigDecimal::of('1')->minus($retencionPct->dividedBy(100, 10, RoundingMode::HalfUp)))
-                ->toScale(2, RoundingMode::HalfUp);
+            $retencionImporte = BigDecimal::of((string) $factura->importe)
+                ->multipliedBy($retencionPct)->dividedBy('100', 2, RoundingMode::HalfUp);
+            $subtotal = BigDecimal::of((string) $factura->importe)->minus($retencionImporte);
 
             if ($nuevoAcumulado->compareTo($subtotal) > 0) {
                 $this->errores[] = "Fila {$nFila}: cobro supera el subtotal de la factura «{$folio}» (acumulado: {$nuevoAcumulado}, subtotal: {$subtotal}).";
@@ -317,14 +335,13 @@ class ImportarConcentrado extends Action
     // ── helpers ───────────────────────────────────────────────────────────────
 
     /**
-     * Returns rows between the anchor row (exclusive) and the first empty terminator row.
-     * For cobros: anclaD must also match column D (index 3).
-     * keyCol: the column index used to detect anchor (always 2 for all blocks).
+     * Returns rows between the anchor row (exclusive) and the first empty terminator row,
+     * or null if the anchor is not found (IMP-15).
      *
      * @param  list<list<mixed>>  $filas
-     * @return list<array{excelFila: int, cols: list<mixed>}>
+     * @return list<array{excelFila: int, cols: list<mixed>}>|null
      */
-    private function localizarBloque(array $filas, string $anclaC, ?string $anclaD, int $keyCol): array
+    private function localizarBloque(array $filas, string $anclaC, ?string $anclaD): ?array
     {
         $anchorIdx = null;
 
@@ -341,11 +358,10 @@ class ImportarConcentrado extends Action
         }
 
         if ($anchorIdx === null) {
-            return [];
+            return null;
         }
 
         $resultado = [];
-        // keyCol=2 for contratos and cobros end condition; facturas end when col D (3) is empty
         $endCol = ($anclaC === 'CLIENTE') ? 3 : 2;
 
         for ($i = $anchorIdx + 1; $i < count($filas); $i++) {
@@ -354,7 +370,7 @@ class ImportarConcentrado extends Action
             if ($endVal === null || (string) $endVal === '') {
                 break;
             }
-            $resultado[] = ['excelFila' => $i + 1, 'cols' => $fila]; // excelFila is 1-based
+            $resultado[] = ['excelFila' => $i + 1, 'cols' => $fila];
         }
 
         return $resultado;
@@ -366,7 +382,8 @@ class ImportarConcentrado extends Action
             return '';
         }
 
-        // Float/int from Excel numeric cell (e.g. 4506816475.0) → integer string
+        // Float/int from Excel numeric cell (e.g. 4506816475.0) → integer string.
+        // Strings con ceros a la izquierda (e.g. '00494') se conservan como están.
         if (is_float($valor) || is_int($valor)) {
             return (string) (int) $valor;
         }
@@ -425,7 +442,6 @@ class ImportarConcentrado extends Action
             return null;
         }
 
-        // Text cell (non-numeric string) is an error
         if (is_string($val) && ! is_numeric($val)) {
             return false;
         }
@@ -434,18 +450,14 @@ class ImportarConcentrado extends Action
     }
 
     /**
-     * @return array{errores: list<string>, advertencias: list<string>, importados: array{contratos: int, facturas: int, cobros: int}, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
+     * @return array{errores: list<string>, advertencias: list<string>, importados: int, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
      */
     private function resultado(): array
     {
         return [
             'errores' => $this->errores,
             'advertencias' => $this->advertencias,
-            'importados' => [
-                'contratos' => $this->importadosContratos,
-                'facturas' => $this->importadosFacturas,
-                'cobros' => $this->importadosCobros,
-            ],
+            'importados' => $this->importadosContratos + $this->importadosFacturas + $this->importadosCobros,
             'sin_mapear' => [],
             'total_excel' => null,
             'ya_existentes' => 0,

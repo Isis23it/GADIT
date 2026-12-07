@@ -19,6 +19,13 @@ return [
 
     /*
     |----------------------------------------------------------------------
+    | Cuenta bancaria de CONCENTRADO  (IMP-19)
+    |----------------------------------------------------------------------
+    */
+    'cuenta_concentrado' => 'Banco del Bajío (GADIT)',
+
+    /*
+    |----------------------------------------------------------------------
     | Responsable → cuenta  (IMP-10)
     |
     | Columna G del Excel (normalizada) → nombre exacto de la cuenta en BD.

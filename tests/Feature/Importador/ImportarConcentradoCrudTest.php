@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TipoContrato;
 use App\Enums\TipoFactura;
 use App\Models\Cobro;
 use App\Models\Contrato;
@@ -257,6 +258,205 @@ it('IMP-18: cobro con folio inexistente es error', function () {
     $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
         ->assertExitCode(1);
 
+    expect(Cobro::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-15: ancla No PEDIDO ausente es error', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_sin_ancla.xlsx';
+
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setTitle('GADIT');
+    $spreadsheet->createSheet()->setTitle('GADIT 2');
+    $spreadsheet->createSheet()->setTitle('CONCENTRADO');
+    IOFactory::createWriter($spreadsheet, 'Xlsx')->save($ruta);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(1);
+
+    @unlink($ruta);
+});
+
+it('IMP-16: clave 00494 preserva ceros iniciales', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_00494.xlsx';
+    crearConcentrado($ruta, contrataRows: [['00494', 100000.00]]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(0);
+
+    expect(Contrato::count())->toBe(1);
+    expect(Contrato::first()->numero_pedido)->toBe('00494');
+
+    @unlink($ruta);
+});
+
+it('IMP-16: adenda se crea con contrato_padre_id', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_adenda.xlsx';
+    crearConcentrado($ruta, contrataRows: [
+        ['4506816475', 500000.00],
+        ['4506816475 ADENDA', 100000.00],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(0);
+
+    expect(Contrato::count())->toBe(2);
+    $adenda = Contrato::where('tipo', TipoContrato::Adenda)->first();
+    expect($adenda)->not->toBeNull();
+    expect($adenda->contrato_padre_id)->not->toBeNull();
+
+    @unlink($ruta);
+});
+
+it('IMP-17: cliente diferente al del contrato es error', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_cliente_diff.xlsx';
+    crearConcentrado(
+        $ruta,
+        contrataRows: [['4506816475', 500000.00]],
+        facturaRows: [[
+            'CLIENTE INCORRECTO',
+            'FACT-001',
+            new DateTimeImmutable('2024-01-15'),
+            null,
+            '4506816475',
+            500000.00, 0.0, 80000.00,
+            'ESTIMACION I',
+        ]]
+    );
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(1);
+
+    expect(Factura::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-17: tipos finiquito, anticipo y otro se detectan del concepto', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_tipos.xlsx';
+    crearConcentrado(
+        $ruta,
+        contrataRows: [['4506816475', 500000.00]],
+        facturaRows: [
+            ['IBERDROLA BAJIO', 'F-FIN', new DateTimeImmutable('2024-01-15'), null, '4506816475', 100000.00, 0.0, 16000.00, 'FINIQUITO'],
+            ['IBERDROLA BAJIO', 'F-ANT', new DateTimeImmutable('2024-01-15'), null, '4506816475', 100000.00, 0.0, 16000.00, 'ANTICIPO'],
+            ['IBERDROLA BAJIO', 'F-OTR', new DateTimeImmutable('2024-01-15'), null, '4506816475', 100000.00, 0.0, 16000.00, 'SERVICIOS GENERALES'],
+        ]
+    );
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(0);
+
+    expect(Factura::where('tipo', TipoFactura::Finiquito)->count())->toBe(1);
+    expect(Factura::where('tipo', TipoFactura::Anticipo)->count())->toBe(1);
+    expect(Factura::where('tipo', TipoFactura::Otro)->count())->toBe(1);
+
+    @unlink($ruta);
+});
+
+it('IMP-17: retencion_pct se calcula correctamente del importe bruto', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_retencion.xlsx';
+    // importe=1000, retencion=50 → pct=5.00, subtotal=950, iva=950×0.16=152
+    crearConcentrado(
+        $ruta,
+        contrataRows: [['4506816475', 500000.00]],
+        facturaRows: [[
+            'IBERDROLA BAJIO',
+            'FACT-RET',
+            new DateTimeImmutable('2024-01-15'),
+            null,
+            '4506816475',
+            1000.00,
+            50.00,
+            152.00,
+            'ESTIMACION I',
+        ]]
+    );
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(0);
+
+    expect((float) Factura::first()->retencion_pct)->toBe(5.0);
+
+    @unlink($ruta);
+});
+
+it('IMP-17: fecha de emisión en texto es error', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_fecha_texto.xlsx';
+
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setTitle('GADIT');
+    $spreadsheet->createSheet()->setTitle('GADIT 2');
+    $sheet = $spreadsheet->createSheet();
+    $sheet->setTitle('CONCENTRADO');
+
+    // contratos block
+    $sheet->setCellValue([3, 1], 'No PEDIDO');
+    $sheet->setCellValue([3, 2], '4506816475');
+    $sheet->setCellValue([4, 2], 500000.0);
+    // row 3: empty terminator
+
+    // facturas block — text date in col E
+    $sheet->setCellValue([3, 4], 'CLIENTE');
+    $sheet->setCellValue([3, 5], 'IBERDROLA BAJIO');
+    $sheet->setCellValue([4, 5], 'FACT-TXT');
+    $sheet->setCellValue([5, 5], '15/01/2024');  // text, not Excel serial number
+    $sheet->setCellValue([7, 5], '4506816475');
+    $sheet->setCellValue([8, 5], 500000.0);
+    $sheet->setCellValue([11, 5], 80000.0);
+    $sheet->setCellValue([13, 5], 'ESTIMACION I');
+    // row 6: empty terminator
+
+    // cobros block header (empty block)
+    $sheet->setCellValue([3, 7], 'FECHA');
+    $sheet->setCellValue([4, 7], 'FAC');
+    // row 8: empty terminator
+
+    IOFactory::createWriter($spreadsheet, 'Xlsx')->save($ruta);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])
+        ->assertExitCode(1);
+
+    expect(Factura::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-20: --simular no persiste filas de concentrado', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = sys_get_temp_dir().'/concentrado_simular.xlsx';
+    crearConcentrado(
+        $ruta,
+        contrataRows: [['4506816475', 500000.00]],
+        facturaRows: [[
+            'IBERDROLA BAJIO',
+            'FACT-001',
+            new DateTimeImmutable('2024-01-15'),
+            null,
+            '4506816475',
+            500000.00, 0.0, 80000.00,
+            'ESTIMACION I',
+        ]],
+        cobroRows: [[
+            new DateTimeImmutable('2024-02-01'),
+            'FACT-001',
+            500000.00, 80000.00,
+        ]]
+    );
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta, '--simular' => true])
+        ->assertExitCode(0);
+
+    expect(Contrato::count())->toBe(0);
+    expect(Factura::count())->toBe(0);
     expect(Cobro::count())->toBe(0);
 
     @unlink($ruta);
