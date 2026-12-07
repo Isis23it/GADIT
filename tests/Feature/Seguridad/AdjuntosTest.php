@@ -81,8 +81,8 @@ it('RN-21: eliminar un adjunto deja entrada Eliminar en bitácora', function () 
 });
 
 it('SEG-08: devuelve 404 si la entidad no está en el morph map', function () {
-    // 'factura' es un valor válido del ENUM pero no está registrado en enforceMorphMap todavía
-    $adjunto = Adjunto::factory()->create(['entidad' => 'factura']);
+    // 'cobro' es un valor válido del ENUM pero no está registrado en enforceMorphMap todavía
+    $adjunto = Adjunto::factory()->create(['entidad' => 'cobro']);
 
     $this->actingAs(Usuario::factory()->create())
         ->get(route('adjuntos.descargar', $adjunto))

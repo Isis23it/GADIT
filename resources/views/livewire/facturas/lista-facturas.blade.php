@@ -123,7 +123,7 @@
                     @foreach ($facturas as $f)
                         @php($vencidaParcial = $f->situacion->value === 'parcial' && $f->fecha_vencimiento !== null && $f->fecha_vencimiento->lt($hoy))
                         <tr wire:key="fila-{{ $f->id }}">
-                            <td class="whitespace-nowrap px-4 py-3 font-medium text-gray-900">{{ $f->folio }}</td>
+                            <td class="whitespace-nowrap px-4 py-3 font-medium"><a href="{{ route('facturas.ver', $f->id) }}" class="text-blue-700 underline">{{ $f->folio }}</a></td>
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700" @if ($f->uuid) title="{{ $f->uuid }}" @endif>{{ $f->uuid ? substr($f->uuid, 0, 8) : '—' }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $f->cliente_nombre }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $f->proyecto_nombre }}</td>
@@ -185,7 +185,7 @@
                 @php($vencidaParcial = $f->situacion->value === 'parcial' && $f->fecha_vencimiento !== null && $f->fecha_vencimiento->lt($hoy))
                 <li wire:key="tarjeta-{{ $f->id }}" class="rounded-xl border border-gray-200 bg-white px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
-                        <p class="min-w-0 flex-1 font-semibold text-gray-900">{{ $f->folio }}</p>
+                        <p class="min-w-0 flex-1 font-semibold"><a href="{{ route('facturas.ver', $f->id) }}" class="inline-flex min-h-11 items-center text-blue-700 underline">{{ $f->folio }}</a></p>
                         <p class="whitespace-nowrap font-semibold tabular-nums text-gray-900">{{ \App\Support\Formato::moneda($f->total) }}</p>
                     </div>
                     <p class="text-sm text-gray-700">{{ $f->cliente_nombre }} · {{ $f->proyecto_nombre }}</p>

@@ -10,6 +10,7 @@ use App\Livewire\Catalogos\Clientes;
 use App\Livewire\Catalogos\Cuentas;
 use App\Livewire\Catalogos\Personas;
 use App\Livewire\Catalogos\Proyectos;
+use App\Livewire\Facturas\DetalleFactura;
 use App\Livewire\Facturas\FormularioFactura;
 use App\Livewire\Facturas\ListaFacturas;
 use App\Livewire\Gastos\FormularioGasto;
@@ -57,6 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/cuentas', Cuentas::class)->name('cuentas')->middleware('can:viewAny,'.Cuenta::class);
     Route::livewire('/facturas', ListaFacturas::class)->name('facturas')->middleware('can:viewAny,'.Factura::class);
     Route::livewire('/facturas/crear', FormularioFactura::class)->name('facturas.crear')->middleware('can:create,'.Factura::class);
+    Route::livewire('/facturas/{factura}', DetalleFactura::class)->name('facturas.ver')->middleware('can:view,factura');
     Route::livewire('/facturas/{factura}/editar', FormularioFactura::class)->name('facturas.editar')->middleware('can:update,factura');
     Route::livewire('/gastos', ListaGastos::class)->name('gastos')->middleware('can:viewAny,'.Gasto::class);
     Route::livewire('/gastos/crear', FormularioGasto::class)->name('gastos.crear')->middleware('can:create,'.Gasto::class);
