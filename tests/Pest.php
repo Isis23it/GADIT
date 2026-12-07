@@ -48,3 +48,9 @@ function something()
 {
     // ..
 }
+
+// Helpers compartidos de las pruebas: un archivo por tema en tests/Helpers, cargado una sola vez aquí
+// para que dos archivos de prueba no declaren la misma función global (Fatal: Cannot redeclare).
+foreach (glob(__DIR__.'/Helpers/*.php') ?: [] as $archivo) {
+    require_once $archivo;
+}
