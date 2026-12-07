@@ -12,7 +12,9 @@ function excelValido(string $ruta): void
     $spreadsheet = new Spreadsheet;
     $spreadsheet->getActiveSheet()->setTitle('GADIT');
     $spreadsheet->createSheet()->setTitle('GADIT 2');
-    $spreadsheet->createSheet()->setTitle('CONCENTRADO');
+    $c = $spreadsheet->createSheet();
+    $c->setTitle('CONCENTRADO');
+    anclarConcentrado($c);
     IOFactory::createWriter($spreadsheet, 'Xlsx')->save($ruta);
 }
 

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Tests\TestCase;
 
 /*
@@ -44,7 +45,11 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Añade las tres anclas que valida ImportarConcentrado a una hoja CONCENTRADO. */
+function anclarConcentrado(Worksheet $ws): void
 {
-    // ..
+    $ws->setCellValue('C1', 'No PEDIDO');
+    $ws->setCellValue('C3', 'CLIENTE');
+    $ws->setCellValue('C5', 'FECHA');
+    $ws->setCellValue('D5', 'FAC');
 }
