@@ -1,4 +1,11 @@
 <div>
+    @can('create', \App\Models\Factura::class)
+        <div class="mb-3 flex justify-end">
+            <a href="{{ route('facturas.crear') }}"
+               class="inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Nueva factura</a>
+        </div>
+    @endcan
+
     @if ($errorAccion)
         <p class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $errorAccion }}</p>
     @endif
@@ -137,18 +144,22 @@
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $f->metodo_pago?->value ?? '—' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-2">
-                                    @can('delete', $f)
+                                    @if ($puedeEditar)
+                                        <a href="{{ route('facturas.editar', $f->id) }}"
+                                           class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
+                                    @endif
+                                    @if ($puedeCancelar)
                                         @if ($f->estatus->value === 'emitida')
                                             <button type="button" wire:click="confirmarCancelacion({{ $f->id }})"
                                                     class="min-h-11 rounded-md border bg-white px-3 text-sm font-medium border-red-300 text-red-700 hover:bg-red-50">Cancelar</button>
                                         @endif
-                                    @endcan
-                                    @can('restore', $f)
+                                    @endif
+                                    @if ($puedeReactivar)
                                         @if ($f->estatus->value === 'cancelada')
                                             <button type="button" wire:click="reactivar({{ $f->id }})"
                                                     class="min-h-11 rounded-md border bg-white px-3 text-sm font-medium border-gray-300 text-gray-900 hover:bg-gray-50">Reactivar</button>
                                         @endif
-                                    @endcan
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -186,18 +197,22 @@
                         @if ($vencidaParcial)<x-insignia color="rojo">Vencida</x-insignia>@endif
                     </div>
                     <div class="mt-3 flex gap-2">
-                        @can('delete', $f)
+                        @if ($puedeEditar)
+                                        <a href="{{ route('facturas.editar', $f->id) }}"
+                                           class="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
+                                    @endif
+                                    @if ($puedeCancelar)
                                         @if ($f->estatus->value === 'emitida')
                                             <button type="button" wire:click="confirmarCancelacion({{ $f->id }})"
                                                     class="min-h-11 flex-1 rounded-md border bg-white px-3 text-sm font-medium border-red-300 text-red-700 hover:bg-red-50">Cancelar</button>
                                         @endif
-                                    @endcan
-                                    @can('restore', $f)
+                                    @endif
+                                    @if ($puedeReactivar)
                                         @if ($f->estatus->value === 'cancelada')
                                             <button type="button" wire:click="reactivar({{ $f->id }})"
                                                     class="min-h-11 flex-1 rounded-md border bg-white px-3 text-sm font-medium border-gray-300 text-gray-900 hover:bg-gray-50">Reactivar</button>
                                         @endif
-                                    @endcan
+                                    @endif
                     </div>
                 </li>
             @endforeach

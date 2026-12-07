@@ -118,6 +118,22 @@ final class ReglasDeFactura
     }
 
     /**
+     * RN-02: retención, subtotal, IVA y total de una factura, con el mismo redondeo que `v_facturas`.
+     * Lo usa el panel en vivo del formulario; lo que se guarda lo vuelve a calcular la vista.
+     *
+     * @return array{retencion: Dinero, subtotal: Dinero, iva: Dinero, total: Dinero}
+     */
+    public static function desglose(string $importe, string $retencionPct, string $ivaPct): array
+    {
+        $base = Dinero::of($importe);
+        $retencion = $base->times($retencionPct)->dividedBy('100')->round();
+        $subtotal = $base->minus($retencion)->round();
+        $iva = $subtotal->times($ivaPct)->dividedBy('100')->round();
+
+        return ['retencion' => $retencion, 'subtotal' => $subtotal, 'iva' => $iva, 'total' => $subtotal->plus($iva)->round()];
+    }
+
+    /**
      * ¿Alguno de esos campos de la factura cambia con estos datos? Compara valores, no llaves: mandar el
      * mismo importe escrito de otra forma («1,000» y «1000.00») no es un cambio.
      *

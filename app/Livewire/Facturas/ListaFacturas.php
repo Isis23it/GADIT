@@ -229,6 +229,10 @@ class ListaFacturas extends Component
             'fichas' => $fichas,
             'hayFiltros' => $this->hayFiltrosActivos(),
             'hoy' => now('America/Mexico_City')->startOfDay(),
+            // La Policy se pregunta con el modelo real: las filas son de `v_facturas`, que no tiene Policy
+            'puedeEditar' => Gate::allows('update', new Factura),
+            'puedeCancelar' => Gate::allows('delete', new Factura),
+            'puedeReactivar' => Gate::allows('restore', new Factura),
         ]);
     }
 }
