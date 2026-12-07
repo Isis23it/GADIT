@@ -53,7 +53,7 @@ it('RF-30: tras guardar la pantalla queda en edición para agregar el comprobant
     $componente->assertSee('Comprobante');
 });
 
-it('RF-03: fecha, importe, concepto, categoría y cuenta son obligatorios', function () {
+it('RF-30: fecha, importe, concepto, categoría y cuenta son obligatorios', function () {
     $this->actingAs(Usuario::factory()->create());
 
     Livewire::test(FormularioGasto::class)
@@ -193,6 +193,23 @@ it('RN-12: captura no abre un gasto revisado; el admin sí', function () {
     $this->actingAs(Usuario::factory()->admin()->create())->get("/gastos/{$gasto->id}/editar")->assertOk();
 });
 
+it('RF-30: «Revisar» descarta el aviso de duplicado y no guarda nada', function () {
+    $this->actingAs(Usuario::factory()->create());
+    $existente = Gasto::factory()->conImporte('1160.00')->create([
+        'fecha' => now('America/Mexico_City')->toDateString(),
+        'concepto' => 'COMPRA DE CONCRETO',
+    ]);
+
+    llenarGasto(Livewire::test(FormularioGasto::class), ['cuentaId' => $existente->cuenta_id])
+        ->call('guardar')
+        ->assertSet('duplicadoId', $existente->id)
+        ->call('descartarDuplicado')
+        ->assertSet('duplicadoId', null)
+        ->assertSet('confirmarDuplicado', false);
+
+    expect(Gasto::count())->toBe(1);
+});
+
 it('RF-30: «Guardar y capturar otro» también avisa «Parece duplicado» y no guarda hasta confirmar', function () {
     $this->actingAs(Usuario::factory()->create());
     $existente = Gasto::factory()->conImporte('1160.00')->create([
@@ -208,7 +225,7 @@ it('RF-30: «Guardar y capturar otro» también avisa «Parece duplicado» y no 
     expect(Gasto::count())->toBe(1);
 });
 
-it('RF-03: un beneficiario que no existe muestra el error bajo su campo', function () {
+it('RF-30: un beneficiario que no existe muestra el error bajo su campo', function () {
     $this->actingAs(Usuario::factory()->create());
     $comision = Categoria::factory()->delGrupo(GrupoCategoria::Comisiones)->create();
 
@@ -220,7 +237,7 @@ it('RF-03: un beneficiario que no existe muestra el error bajo su campo', functi
     expect(Gasto::count())->toBe(0);
 });
 
-it('RF-03: un proyecto que no existe muestra el error bajo su campo', function () {
+it('RF-30: un proyecto que no existe muestra el error bajo su campo', function () {
     $this->actingAs(Usuario::factory()->create());
 
     llenarGasto(Livewire::test(FormularioGasto::class), ['proyectoId' => 999999])
