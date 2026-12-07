@@ -197,3 +197,17 @@ it('RF-32: todo va en una transacción: si falla a la mitad no queda nada cambia
     expect(Gasto::where('categoria_id', $comision->id)->count())->toBe(0)
         ->and(Bitacora::where('tabla', 'gastos')->where('accion', AccionBitacora::Editar)->count())->toBe(0);
 });
+
+it('RF-32: un gasto borrado entre la selección y la acción se omite sin error y no cambia nada', function () {
+    $admin = Usuario::factory()->admin()->create();
+    $this->actingAs($admin);
+    $vivo = Gasto::factory()->create();
+    $borrado = Gasto::factory()->create();
+    $borrado->delete();
+
+    $resultado = (new AccionMasivaGastos)->handle($admin, 'revisado', [$vivo->id, $borrado->id]);
+
+    expect($resultado)->toBe(['afectados' => 1, 'omitidos' => 1])
+        ->and(Gasto::withTrashed()->find($borrado->id)->estatus_revision)->not->toBe(EstatusRevision::Revisado)
+        ->and(Bitacora::where('tabla', 'gastos')->where('registro_id', $borrado->id)->where('accion', AccionBitacora::Editar)->count())->toBe(0);
+});

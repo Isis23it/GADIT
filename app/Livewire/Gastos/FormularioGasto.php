@@ -16,6 +16,7 @@ use App\Models\Persona;
 use App\Models\Proyecto;
 use App\Models\Usuario;
 use App\Support\Dinero;
+use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -151,7 +152,7 @@ class FormularioGasto extends Component
         return function (string $atributo, mixed $valor, \Closure $falla) use ($mensaje): void {
             try {
                 Dinero::of($valor);
-            } catch (\Throwable) {
+            } catch (MathException|\OverflowException|\InvalidArgumentException) {
                 $falla($mensaje);
             }
         };

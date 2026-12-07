@@ -14,6 +14,7 @@ use App\Models\Proyecto;
 use App\Support\Dinero;
 use App\Support\Formato;
 use App\Support\SemanaIso;
+use Brick\Math\Exception\MathException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -113,7 +114,7 @@ class ListaGastos extends Component
 
         try {
             return (string) Dinero::of($valor);
-        } catch (\Throwable) {
+        } catch (MathException|\OverflowException|\InvalidArgumentException) {
             return null;
         }
     }
