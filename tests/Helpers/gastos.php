@@ -15,3 +15,9 @@ function datosDeGasto(array $cambios = []): array
         ...$cambios,
     ];
 }
+
+/** Los ids de una lista de gastos, para pasarlos a las acciones masivas. */
+function idsDe(iterable $gastos): array
+{
+    return collect($gastos)->pluck('id')->all();
+}
