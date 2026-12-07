@@ -43,7 +43,10 @@ trait Auditable
             ],
             AccionBitacora::Editar => [
                 static::filtrarAtributos(array_intersect_key($model->getOriginal(), $dirty), $excluidos) ?: null,
-                static::filtrarAtributos($dirty, $excluidos) ?: null,
+                array_merge(
+                    static::filtrarAtributos($dirty, $excluidos),
+                    $model->motivoBitacora !== null ? ['motivo' => $model->motivoBitacora] : []
+                ) ?: null,
             ],
             AccionBitacora::Eliminar => [
                 static::filtrarAtributos($model->getAttributes(), $excluidos) ?: null,
