@@ -20,6 +20,7 @@ class GastoFactory extends Factory
             'fecha' => '2024-01-15',
             'concepto' => 'Gasto de prueba',
             'importe_con_iva' => '100.00',
+            'estatus_revision' => EstatusRevision::SinRevisar,
             'categoria_id' => fn () => DB::table('categorias')->insertGetId([
                 'nombre' => 'TEST-'.fake()->unique()->uuid(),
                 'grupo' => 'otros',
