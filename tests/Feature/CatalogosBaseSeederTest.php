@@ -26,7 +26,8 @@ it('deja el reparto en 30, 25, 22.5 y 22.5 sumando 100', function () {
         ->map(fn ($p) => (string) $p)
         ->all();
 
-    expect($porcentajes)->toBe([
+    // toEqual: el pluck sin ORDER BY no garantiza el orden de las llaves, y el reparto no depende de él
+    expect($porcentajes)->toEqual([
         'Alejandra' => '30.00',
         'Javier' => '25.00',
         'Álvaro' => '22.50',
