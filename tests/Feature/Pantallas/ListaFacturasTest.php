@@ -16,7 +16,7 @@ use Livewire\Livewire;
 
 function adminDeFacturas(): Usuario
 {
-    return Usuario::factory()->adminDeFacturas()->create();
+    return Usuario::factory()->admin()->create();
 }
 
 it('RF-42: un invitado que pide /facturas va al inicio de sesión', function () {
