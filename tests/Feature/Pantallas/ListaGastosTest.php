@@ -5,6 +5,7 @@ use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Enums\RolUsuario;
 use App\Livewire\Gastos\ListaGastos;
+use App\Models\Adjunto;
 use App\Models\Bitacora;
 use App\Models\Categoria;
 use App\Models\Cuenta;
@@ -79,7 +80,7 @@ it('RF-31: el total no pierde centavos con importes grandes', function () {
         ->assertSee('Suma: $12,345,679.00');
 });
 
-it('RN-20: el cliente no puede escribir qué gasto se va a borrar', function () {
+it('RF-06: el cliente no puede escribir qué gasto se va a borrar', function () {
     $gasto = Gasto::factory()->create();
 
     expect(fn () => Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
@@ -183,6 +184,26 @@ it('RF-31: filtra por adjunto, CFDI y origen', function () {
         ->set('filtros.origen', 'capturado')->assertSee('Normal')->assertDontSee('Del Excel')
         ->set('filtros.origen', '')
         ->set('filtros.adjunto', 'sin')->assertSee('Normal');
+});
+
+it('RF-31: filtra por semana ISO', function () {
+    Gasto::factory()->create(['fecha' => '2025-01-06', 'concepto' => 'En semana 02']);
+    Gasto::factory()->create(['fecha' => '2025-03-10', 'concepto' => 'En semana 11']);
+
+    Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->set('filtros.semana', '202502')
+        ->assertSee('En semana 02')
+        ->assertDontSee('En semana 11');
+});
+
+it('RF-31: el filtro de adjunto distingue los gastos con archivo de los que no tienen', function () {
+    $con = Gasto::factory()->create(['concepto' => 'Con archivo']);
+    Adjunto::factory()->create(['entidad_id' => $con->id]);
+    Gasto::factory()->create(['concepto' => 'Sin archivo']);
+
+    Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->set('filtros.adjunto', 'con')->assertSee('Con archivo')->assertDontSee('Sin archivo')
+        ->set('filtros.adjunto', 'sin')->assertSee('Sin archivo')->assertDontSee('Con archivo');
 });
 
 it('RF-31: un valor ajeno en un filtro se ignora y no rompe la consulta', function () {
