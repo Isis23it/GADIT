@@ -22,6 +22,7 @@ class EditarCobro extends Action
 
             $this->validar($datos, $vf, $cobro);
 
+            unset($datos['factura_id']); // nunca se mueve el cobro a otra factura
             $cobro->update($datos);
 
             return $cobro->fresh();
@@ -50,13 +51,21 @@ class EditarCobro extends Action
             throw new ReglaDeNegocioException('La fecha del cobro no puede ser anterior a la fecha de emisión de la factura.');
         }
 
-        // RN-04: si se envía forma_pago no puede quedar vacía.
-        if (array_key_exists('forma_pago', $datos) && empty($datos['forma_pago'])) {
-            throw new ReglaDeNegocioException('La forma de pago no puede quedar vacía (RN-04).');
+        // RN-04: si se envía forma_pago no puede quedar vacía ni dejar de ser 2 dígitos.
+        if (array_key_exists('forma_pago', $datos)) {
+            if (empty($datos['forma_pago'])) {
+                throw new ReglaDeNegocioException('La forma de pago no puede quedar vacía (RN-04).');
+            }
+            if (! preg_match('/^\d{2}$/', (string) $datos['forma_pago'])) {
+                throw new ReglaDeNegocioException('La forma de pago debe ser un código de 2 dígitos.');
+            }
         }
 
         // RN-05: descuenta el importe actual del cobro antes de comparar con el saldo.
         $importe = BigDecimal::of((string) ($datos['importe'] ?? $cobro->importe));
+        if (array_key_exists('importe', $datos) && ! $importe->isPositive()) {
+            throw new ReglaDeNegocioException('El importe debe ser mayor a cero.');
+        }
         $saldo = BigDecimal::of((string) $vf->subtotal)
             ->minus(BigDecimal::of((string) $vf->cobrado_sin_iva))
             ->plus(BigDecimal::of((string) $cobro->importe));
@@ -71,6 +80,9 @@ class EditarCobro extends Action
         // RN-06: descuenta el IVA actual del cobro antes de comparar con el techo.
         if (array_key_exists('iva', $datos)) {
             $iva = BigDecimal::of((string) $datos['iva']);
+            if ($iva->isNegative()) {
+                throw new ReglaDeNegocioException('El IVA no puede ser negativo.');
+            }
             $ivaFactura = BigDecimal::of((string) $vf->iva);
             $cobradoIvaSinEste = BigDecimal::of((string) $vf->cobrado_iva)
                 ->minus(BigDecimal::of((string) $cobro->iva));

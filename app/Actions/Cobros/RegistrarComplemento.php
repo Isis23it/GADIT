@@ -3,6 +3,7 @@
 namespace App\Actions\Cobros;
 
 use App\Actions\Action;
+use App\Enums\MetodoPago;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Models\Cobro;
 use Illuminate\Support\Collection;
@@ -24,6 +25,11 @@ class RegistrarComplemento extends Action
         return $this->transaccion(function () use ($cobros, $uuid): int {
             $count = 0;
             foreach ($cobros as $cobro) {
+                /** @var MetodoPago|null $metodoPago */
+                $metodoPago = $cobro->factura->metodo_pago;
+                if ($metodoPago !== MetodoPago::PPD) {
+                    throw new ReglaDeNegocioException('Solo se puede registrar complemento de pago en facturas PPD (RN-04).');
+                }
                 $cobro->update(['complemento_uuid' => $uuid]);
                 $count++;
             }

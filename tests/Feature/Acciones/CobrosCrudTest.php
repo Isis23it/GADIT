@@ -250,7 +250,8 @@ it('RegistrarComplemento asigna el mismo UUID a varios cobros', function () {
 });
 
 it('RegistrarComplemento acepta UUID en mayúsculas y lo guarda en minúsculas', function () {
-    $cobro = Cobro::factory()->create(['complemento_uuid' => null]);
+    $factura = Factura::factory()->ppd()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+    $cobro = Cobro::factory()->create(['factura_id' => $factura->id, 'complemento_uuid' => null]);
     $uuid = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 
     (new RegistrarComplemento)->handle([$cobro], $uuid);
@@ -268,3 +269,69 @@ it('RegistrarComplemento rechaza UUID con formato inválido', function (string $
     'sin guiones' => ['aaaaaaaabbbbccccddddeeeeeeeeeeeee'],
     'vacío' => [''],
 ]);
+
+// ── ajustes del revisor ───────────────────────────────────────────────────────
+
+it('RN-04: EditarCobro ignora factura_id en $datos y no mueve el cobro', function () {
+    $facturaOriginal = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+    $otraFactura = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+    $cobro = Cobro::factory()->create(['factura_id' => $facturaOriginal->id]);
+
+    (new EditarCobro)->handle($cobro, (string) $cobro->updated_at, [
+        'factura_id' => $otraFactura->id,
+        'referencia' => 'REF-X',
+    ]);
+
+    expect($cobro->fresh()->factura_id)->toBe($facturaOriginal->id);
+});
+
+it('RN-05: importe igual a cero se rechaza en CrearCobro', function () {
+    $factura = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+
+    expect(fn () => (new CrearCobro)->handle($factura, datosCobro($factura, ['importe' => '0.00'])))
+        ->toThrow(ReglaDeNegocioException::class, 'mayor a cero');
+});
+
+it('RN-05: importe igual a cero se rechaza en EditarCobro', function () {
+    $cobro = Cobro::factory()->create();
+
+    expect(fn () => (new EditarCobro)->handle($cobro, (string) $cobro->updated_at, ['importe' => '0.00']))
+        ->toThrow(ReglaDeNegocioException::class, 'mayor a cero');
+});
+
+it('RN-06: IVA negativo se rechaza en CrearCobro', function () {
+    $factura = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+
+    expect(fn () => (new CrearCobro)->handle($factura, datosCobro($factura, ['iva' => '-1.00'])))
+        ->toThrow(ReglaDeNegocioException::class, 'negativo');
+});
+
+it('RN-06: IVA negativo se rechaza en EditarCobro', function () {
+    $cobro = Cobro::factory()->create();
+
+    expect(fn () => (new EditarCobro)->handle($cobro, (string) $cobro->updated_at, ['iva' => '-1.00']))
+        ->toThrow(ReglaDeNegocioException::class, 'negativo');
+});
+
+it('RN-04: forma_pago de 1 dígito se rechaza en CrearCobro', function () {
+    $factura = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']);
+
+    expect(fn () => (new CrearCobro)->handle($factura, datosCobro($factura, ['forma_pago' => '3'])))
+        ->toThrow(ReglaDeNegocioException::class, '2 dígitos');
+});
+
+it('RN-04: forma_pago de 1 dígito se rechaza en EditarCobro', function () {
+    $cobro = Cobro::factory()->create();
+
+    expect(fn () => (new EditarCobro)->handle($cobro, (string) $cobro->updated_at, ['forma_pago' => '3']))
+        ->toThrow(ReglaDeNegocioException::class, '2 dígitos');
+});
+
+it('RN-04: RegistrarComplemento rechaza cobro de factura no PPD', function () {
+    $factura = Factura::factory()->create(['importe' => '100.00', 'fecha_emision' => '2024-01-01']); // PUE por defecto
+    $cobro = (new CrearCobro)->handle($factura, datosCobro($factura));
+    $uuid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+
+    expect(fn () => (new RegistrarComplemento)->handle([$cobro], $uuid))
+        ->toThrow(ReglaDeNegocioException::class, 'PPD');
+});

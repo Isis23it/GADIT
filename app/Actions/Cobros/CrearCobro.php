@@ -49,13 +49,19 @@ class CrearCobro extends Action
             throw new ReglaDeNegocioException('La fecha del cobro no puede ser anterior a la fecha de emisión de la factura.');
         }
 
-        // RN-04: forma_pago obligatoria en cobros nuevos.
+        // RN-04: forma_pago obligatoria en cobros nuevos y debe ser 2 dígitos.
         if (empty($datos['forma_pago'])) {
             throw new ReglaDeNegocioException('La forma de pago es obligatoria en cobros nuevos (RN-04).');
+        }
+        if (! preg_match('/^\d{2}$/', (string) $datos['forma_pago'])) {
+            throw new ReglaDeNegocioException('La forma de pago debe ser un código de 2 dígitos.');
         }
 
         // RN-05: importe no puede superar el saldo pendiente (tolerancia 0.01).
         $importe = BigDecimal::of((string) ($datos['importe'] ?? 0));
+        if (! $importe->isPositive()) {
+            throw new ReglaDeNegocioException('El importe debe ser mayor a cero.');
+        }
         $saldo = BigDecimal::of((string) $vf->subtotal)->minus(BigDecimal::of((string) $vf->cobrado_sin_iva));
         $toleranciaSaldo = BigDecimal::of(config('gadit.tolerancia_saldo', '0.01'));
 
@@ -67,6 +73,9 @@ class CrearCobro extends Action
 
         // RN-06: IVA cobrado no puede superar el IVA de la factura en más de 0.05.
         $iva = BigDecimal::of((string) ($datos['iva'] ?? 0));
+        if ($iva->isNegative()) {
+            throw new ReglaDeNegocioException('El IVA no puede ser negativo.');
+        }
         $ivaFactura = BigDecimal::of((string) $vf->iva);
         $cobradoIva = BigDecimal::of((string) $vf->cobrado_iva);
         $toleranciaIva = BigDecimal::of(config('gadit.tolerancia_iva_cobro', '0.05'));
