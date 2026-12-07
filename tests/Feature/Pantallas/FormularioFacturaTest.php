@@ -4,6 +4,7 @@ use App\Enums\AccionBitacora;
 use App\Enums\EstatusFactura;
 use App\Enums\RolUsuario;
 use App\Livewire\Facturas\FormularioFactura;
+use App\Livewire\Facturas\ListaFacturas;
 use App\Models\Bitacora;
 use App\Models\Cobro;
 use App\Models\Contrato;
@@ -309,11 +310,11 @@ it('RF-42: el UUID no es obligatorio al editar una factura importada sin él', f
 it('RF-42: el listado enlaza a «Nueva factura» y a «Editar» según la Policy', function () {
     Factura::factory()->create();
 
-    Livewire::actingAs(capturaDeFacturas())->test(\App\Livewire\Facturas\ListaFacturas::class)
+    Livewire::actingAs(capturaDeFacturas())->test(ListaFacturas::class)
         ->assertSee('Nueva factura')
         ->assertSeeHtml('/editar"');
 
-    Livewire::actingAs(Usuario::factory()->create(['rol' => RolUsuario::Consulta]))->test(\App\Livewire\Facturas\ListaFacturas::class)
+    Livewire::actingAs(Usuario::factory()->create(['rol' => RolUsuario::Consulta]))->test(ListaFacturas::class)
         ->assertDontSee('Nueva factura')
         ->assertDontSeeHtml('/editar"');
 });
@@ -322,7 +323,7 @@ it('RN-20: el admin sí ve «Cancelar» en una factura emitida y «Reactivar» e
     Factura::factory()->create(['folio' => 'F-VIVA']);
     Factura::factory()->cancelada()->create(['folio' => 'F-MUERTA']);
 
-    Livewire::actingAs(Usuario::factory()->admin()->create())->test(\App\Livewire\Facturas\ListaFacturas::class)
+    Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaFacturas::class)
         ->assertSeeHtml('confirmarCancelacion(')
         ->assertSeeHtml('reactivar(');
 });
