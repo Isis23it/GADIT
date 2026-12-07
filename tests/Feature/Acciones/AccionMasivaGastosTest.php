@@ -49,6 +49,31 @@ it('RN-12: el admin sí cambia gastos revisados', function () {
     expect((new AccionMasivaGastos)->handle($admin, 'asignar_proyecto', [$revisado->id], ['proyecto_id' => $proyecto->id])['afectados'])->toBe(1);
 });
 
+it('RN-12: captura no cambia a «falta comprobante» un gasto ya revisado: se omite sin error', function () {
+    $captura = Usuario::factory()->create();
+    $this->actingAs($captura);
+    $revisado = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
+
+    $resultado = (new AccionMasivaGastos)->handle($captura, 'falta_comprobante', [$revisado->id]);
+
+    expect($resultado)->toBe(['afectados' => 0, 'omitidos' => 1])
+        ->and($revisado->fresh()->estatus_revision)->toBe(EstatusRevision::Revisado);
+});
+
+it('PEN-08: asignar proyecto acepta uno terminado o suspendido', function () {
+    $admin = Usuario::factory()->admin()->create();
+    $this->actingAs($admin);
+    $terminado = Proyecto::factory()->terminado()->create();
+    $suspendido = Proyecto::factory()->suspendido()->create();
+    $gastos = Gasto::factory()->count(2)->create();
+
+    (new AccionMasivaGastos)->handle($admin, 'asignar_proyecto', [$gastos[0]->id], ['proyecto_id' => $terminado->id]);
+    (new AccionMasivaGastos)->handle($admin, 'asignar_proyecto', [$gastos[1]->id], ['proyecto_id' => $suspendido->id]);
+
+    expect($gastos[0]->fresh()->proyecto_id)->toBe($terminado->id)
+        ->and($gastos[1]->fresh()->proyecto_id)->toBe($suspendido->id);
+});
+
 it('RF-32: asignar proyecto exige que el proyecto exista y no toca nada si no', function () {
     $admin = Usuario::factory()->admin()->create();
     $gasto = Gasto::factory()->create();
@@ -102,7 +127,7 @@ it('RN-12: captura marca «falta comprobante» y el admin marca revisado', funct
     $this->actingAs($captura);
     (new AccionMasivaGastos)->handle($captura, 'falta_comprobante', [$gasto->id]);
     expect($gasto->fresh()->estatus_revision)->toBe(EstatusRevision::FaltaComprobante)
-        ->and(Bitacora::where('tabla', 'gastos')->where('registro_id', $gasto->id)->where('accion', 'editar')->latest('id')->value('usuario_id'))
+        ->and(Bitacora::where('tabla', 'gastos')->where('registro_id', $gasto->id)->where('accion', AccionBitacora::Editar)->latest('id')->value('usuario_id'))
         ->toEqual($captura->id);
 
     $this->actingAs($admin);
