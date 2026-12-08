@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Importacion\ImportarConcentrado;
 use App\Actions\Importacion\ImportarGastos;
 use App\Actions\Importacion\LeerHojasExcel;
 use App\Actions\Importacion\VerificarPrecondiciones;
@@ -111,8 +112,13 @@ class ImportarExcel extends Command
      */
     private function procesarConcentrado(array $filas): array
     {
-        // shortcut: implementado en GAD-81 (IMP-14 a IMP-19)
-        return ['importados' => 0, 'ya_existentes' => 0, 'errores' => [], 'total_excel' => null, 'sin_mapear' => []];
+        $resultado = (new ImportarConcentrado)->handle($filas);
+
+        foreach ($resultado['advertencias'] as $adv) {
+            $this->warn($adv);
+        }
+
+        return $resultado;
     }
 
     // ── salida ────────────────────────────────────────────────────────────────
