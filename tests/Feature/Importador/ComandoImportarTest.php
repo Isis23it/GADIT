@@ -11,9 +11,26 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 function excelValido(string $ruta): void
 {
+    $encabezados = ['No', 'FECHA', 'SEM', 'IMPORTE C/IVA', 'CONCEPTO', 'CATEGORIA', 'RESPONSABLE', 'OBSERVACIONES'];
+
     $spreadsheet = new Spreadsheet;
-    $spreadsheet->getActiveSheet()->setTitle('GADIT');
-    $spreadsheet->createSheet()->setTitle('GADIT 2');
+
+    $gadit = $spreadsheet->getActiveSheet();
+    $gadit->setTitle('GADIT');
+    foreach ($encabezados as $col => $h) {
+        $gadit->setCellValue([$col + 1, 2], $h);
+    }
+    $gadit->setCellValue([2, 3], 'TOTAL');
+    $gadit->setCellValue([4, 3], 0.0);
+
+    $gadit2 = $spreadsheet->createSheet();
+    $gadit2->setTitle('GADIT 2');
+    foreach ($encabezados as $col => $h) {
+        $gadit2->setCellValue([$col + 1, 2], $h);
+    }
+    $gadit2->setCellValue([2, 3], 'TOTAL');
+    $gadit2->setCellValue([4, 3], 0.0);
+
     $c = $spreadsheet->createSheet();
     $c->setTitle('CONCENTRADO');
     anclarConcentrado($c);
@@ -232,6 +249,44 @@ it('IMP-20: importación con errores NO escribe fila en bitácora', function () 
     $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
 
     expect(Bitacora::where('tabla', 'importacion')->count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-19: celda de control faltante en CONCENTRADO → error y rollback', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    Storage::fake();
+
+    $ruta = sys_get_temp_dir().'/test_imp19_concentrado.xlsx';
+
+    // CONCENTRADO con anclas pero sin celdas de control C6/C21/C42/F59
+    $s = new Spreadsheet;
+    $encabezados = ['No', 'FECHA', 'SEM', 'IMPORTE C/IVA', 'CONCEPTO', 'CATEGORIA', 'RESPONSABLE', 'OBSERVACIONES'];
+    $gadit = $s->getActiveSheet()->setTitle('GADIT');
+    foreach ($encabezados as $col => $h) {
+        $gadit->setCellValue([$col + 1, 2], $h);
+    }
+    $gadit->setCellValue([2, 3], 'TOTAL');
+    $gadit->setCellValue([4, 3], 0.0);
+    $gadit2 = $s->createSheet();
+    $gadit2->setTitle('GADIT 2');
+    foreach ($encabezados as $col => $h) {
+        $gadit2->setCellValue([$col + 1, 2], $h);
+    }
+    $gadit2->setCellValue([2, 3], 'TOTAL');
+    $gadit2->setCellValue([4, 3], 0.0);
+    $c = $s->createSheet()->setTitle('CONCENTRADO');
+    $c->setCellValue('C1', 'No PEDIDO');
+    $c->setCellValue('C3', 'CLIENTE');
+    $c->setCellValue('C5', 'FECHA');
+    $c->setCellValue('D5', 'FAC');
+    // sin C6, C21, C42, F59
+    IOFactory::createWriter($s, 'Xlsx')->save($ruta);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
+
+    $json = json_decode(Storage::get(Storage::files('importaciones')[0]), true);
+    expect(collect($json['errores'])->some(fn ($e) => str_contains($e, 'IMP-19')))->toBeTrue();
 
     @unlink($ruta);
 });

@@ -18,11 +18,13 @@ function crearExcelConGastos(string $ruta, array $gaditRows = [], array $gadit2R
     $gadit->setTitle('GADIT');
     setHeadersGastos($gadit);
     setRowsGastos($gadit, $gaditRows);
+    setTotalGastos($gadit, $gaditRows);
 
     $gadit2 = $s->createSheet();
     $gadit2->setTitle('GADIT 2');
     setHeadersGastos($gadit2);
     setRowsGastos($gadit2, $gadit2Rows);
+    setTotalGastos($gadit2, $gadit2Rows);
 
     $c = $s->createSheet();
     $c->setTitle('CONCENTRADO');
@@ -36,6 +38,24 @@ function setHeadersGastos(Worksheet $ws): void
     foreach (['No', 'FECHA', 'SEM', 'IMPORTE C/IVA', 'CONCEPTO', 'CATEGORIA', 'RESPONSABLE', 'OBSERVACIONES'] as $col => $h) {
         $ws->setCellValue([$col + 1, 2], $h);
     }
+}
+
+/**
+ * Agrega la fila TOTAL con la suma de los importes numéricos (col D).
+ * Si alguna fila del array ya contiene 'TOTAL' en col B, no se agrega otra.
+ */
+function setTotalGastos(Worksheet $ws, array $rows): void
+{
+    foreach ($rows as $cols) {
+        if (isset($cols[1]) && is_string($cols[1]) && strtoupper(trim($cols[1])) === 'TOTAL') {
+            return;
+        }
+    }
+
+    $nextRow = 3 + count($rows);
+    $sum = (float) array_sum(array_filter(array_column($rows, 3), 'is_numeric'));
+    $ws->setCellValue([2, $nextRow], 'TOTAL');
+    $ws->setCellValue([4, $nextRow], $sum);
 }
 
 /** @param array<int, mixed> $cols  col 0=No, 1=FECHA (DateTime=celda fecha / string=texto), 2=SEM, 3=IMPORTE, 4=CONCEPTO, 5=CATEGORIA, 6=RESPONSABLE, 7=OBS */

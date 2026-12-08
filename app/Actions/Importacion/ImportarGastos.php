@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Cuenta;
 use App\Models\Gasto;
 use App\Models\Persona;
+use BackedEnum;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
@@ -56,7 +57,7 @@ class ImportarGastos extends Action
         $categorias = Categoria::pluck('id', 'nombre')->all();
         // pluck raw para evitar el cast a GrupoCategoria (necesitamos el string para clave de array)
         $categoriasGrupoMap = Categoria::pluck('grupo', 'id')
-            ->map(fn ($g) => $g instanceof \BackedEnum ? $g->value : (string) $g)
+            ->map(fn ($g) => $g instanceof BackedEnum ? $g->value : (string) $g)
             ->all();
         $personas = Persona::where('es_socio', true)->pluck('id', 'nombre')->all();
         $responsables = config('importacion.responsables');
@@ -84,6 +85,7 @@ class ImportarGastos extends Action
         $csbImporte = BigDecimal::of('0');
         $porCuenta = [];
         $porGrupo = [];
+        $hayDatos = false;
 
         foreach ($filas as $idx => $fila) {
             if ($idx < 2) {
@@ -114,6 +116,9 @@ class ImportarGastos extends Action
             if (empty($datosPresentes) || (count($datosPresentes) === 1 && array_key_exists(0, $datosPresentes))) {
                 continue;
             }
+
+            // Hay al menos una fila de datos real (no TOTAL ni vacía): TOTAL es obligatorio
+            $hayDatos = true;
 
             // IMP-07: sin importe pero con otros datos → informar (no bloquear)
             $tieneOtros = array_filter([$fechaRaw, $concepRaw, $categoriaRaw, $responsableRaw, $obsRaw], fn ($v) => $v !== null && $v !== '');
@@ -339,7 +344,10 @@ class ImportarGastos extends Action
 
         // IMP-19: autocomprobación suma leída vs TOTAL del Excel
         $autocomprobaciones = [];
-        if ($totalExcel !== null) {
+        if ($totalExcel === null && $hayDatos) {
+            // IMP-19: fila TOTAL obligatoria cuando hay datos en la hoja
+            $errores[] = "[{$hoja}] IMP-19: fila TOTAL no encontrada en la hoja";
+        } elseif ($totalExcel !== null) {
             $sumaLeidaStr = (string) $sumaLeida->toScale(2);
             $ok = $sumaLeida->compareTo(BigDecimal::of($totalExcel)) === 0;
             $autocomprobaciones[] = [

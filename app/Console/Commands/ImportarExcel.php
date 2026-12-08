@@ -59,6 +59,7 @@ class ImportarExcel extends Command
         // IMP-03: todo o nada
         $resultados = [];
         $errores = [];
+        $nombre = basename($ruta);
 
         DB::beginTransaction();
         try {
@@ -76,6 +77,8 @@ class ImportarExcel extends Command
                 // IMP-20: en simulacro o con errores nunca se persiste
                 DB::rollBack();
             } else {
+                // IMP-20/RN-21: bitácora en la misma transacción que los datos
+                $this->guardarBitacora($nombre, $sha256, $resultados);
                 DB::commit();
             }
         } catch (\Throwable $e) {
@@ -83,34 +86,37 @@ class ImportarExcel extends Command
             throw $e;
         }
 
-        $nombre = basename($ruta);
         $this->emitirReporte($nombre, $sha256, $simular, $resultados);
         $this->guardarJson($nombre, $sha256, $simular, $resultados);
-
-        // IMP-20: bitácora solo en importación real exitosa
-        if (! $simular && ! $errores) {
-            $this->guardarBitacora($nombre, $sha256, $resultados);
-        }
 
         return $errores ? self::FAILURE : self::SUCCESS;
     }
 
     // ── procesadores ─────────────────────────────────────────────────────────
 
-    /** @param  list<list<mixed>>  $filas */
-    private function procesarGadit(array $filas): mixed
+    /**
+     * @param  list<list<mixed>>  $filas
+     * @return array<string, mixed>
+     */
+    private function procesarGadit(array $filas): array
     {
         return (new ImportarGastos)->handle('GADIT', $filas);
     }
 
-    /** @param  list<list<mixed>>  $filas */
-    private function procesarGadit2(array $filas): mixed
+    /**
+     * @param  list<list<mixed>>  $filas
+     * @return array<string, mixed>
+     */
+    private function procesarGadit2(array $filas): array
     {
         return (new ImportarGastos)->handle('GADIT 2', $filas);
     }
 
-    /** @param  list<list<mixed>>  $filas */
-    private function procesarConcentrado(array $filas): mixed
+    /**
+     * @param  list<list<mixed>>  $filas
+     * @return array<string, mixed>
+     */
+    private function procesarConcentrado(array $filas): array
     {
         $resultado = (new ImportarConcentrado)->handle($filas);
 
@@ -218,8 +224,8 @@ class ImportarExcel extends Command
         if ($beneficiarios) {
             $this->line('');
             $this->line('Beneficiarios asignados:');
-            foreach ($beneficiarios as $nombre => $stats) {
-                $this->line("  {$nombre}: {$stats['partidas']} partidas, \${$stats['importe']}");
+            foreach ($beneficiarios as $beneficiario => $stats) {
+                $this->line("  {$beneficiario}: {$stats['partidas']} partidas, \${$stats['importe']}");
             }
         }
 

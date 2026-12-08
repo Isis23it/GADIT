@@ -537,6 +537,8 @@ class ImportarConcentrado extends Action
     private function autocomprobar(string $nombre, ?string $esperado, string $obtenido, string $tolerancia): void
     {
         if ($esperado === null) {
+            $this->errores[] = "CONCENTRADO IMP-19 — {$nombre}: celda de control no encontrada en el Excel.";
+
             return;
         }
 
