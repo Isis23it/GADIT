@@ -1,10 +1,10 @@
 <?php
 
+use App\Models\Categoria;
 use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\Factura;
 use App\Models\Gasto;
-use App\Models\Categoria;
 use Database\Seeders\CatalogosBaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -101,7 +101,15 @@ it('QA-01: simulación no persiste y la importación real reproduce las cifras d
     expect((float) $reparto['Javier']->le_corresponde)->toEqualWithDelta(1_296_837.41, 0.005);
     expect((float) $reparto['Álvaro']->le_corresponde)->toEqualWithDelta(1_167_153.67, 0.005);
     expect((float) $reparto['GPE']->le_corresponde)->toEqualWithDelta(1_167_153.67, 0.005);
-})->skip(fn () => !env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
+
+    // IMP-10: 121 partidas llevan nota [resp. original: ...] porque el responsable no es el propio de la cuenta
+    expect(Gasto::where('observaciones', 'LIKE', '%[resp. original:%')->count())->toBe(121);
+
+    // IMP-07: 2 filas con datos pero sin importe → errores en el reporte JSON
+    $json = json_decode(Storage::get(Storage::files('importaciones')[0]), true);
+    $erroresSinImporte = collect($json['errores'] ?? [])->filter(fn ($e) => str_contains($e, 'sin importe'));
+    expect($erroresSinImporte)->toHaveCount(2);
+})->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
 
 it('QA-02: segunda corrida no duplica partidas ni registros de CONCENTRADO', function () {
     $ruta = (string) env('GADIT_EXCEL_REAL');
@@ -122,7 +130,7 @@ it('QA-02: segunda corrida no duplica partidas ni registros de CONCENTRADO', fun
     expect(Contrato::count())->toBe(8);  // IMP-14: CONCENTRADO se omite si ya tiene filas
     expect(Factura::count())->toBe(12);
     expect(Cobro::count())->toBe(11);
-})->skip(fn () => !env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
+})->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
 
 it('QA-03: Excel con TOTAL alterado falla con código 1 y no guarda nada', function () {
     $ruta = (string) env('GADIT_EXCEL_REAL');
@@ -147,7 +155,7 @@ it('QA-03: Excel con TOTAL alterado falla con código 1 y no guarda nada', funct
     }
     expect($filaTotal)->not->toBeNull('No se encontró la fila TOTAL en hoja GADIT');
 
-    $totalOriginal = (float) $gadit->getCell([4, $filaTotal])->getValue();
+    $totalOriginal = (float) $gadit->getCell([4, $filaTotal])->getCalculatedValue();
     $gadit->setCellValue([4, $filaTotal], $totalOriginal + 1.00);  // IMP-19: 1 peso de diferencia basta
     IOFactory::createWriter($wb, 'Xlsx')->save($tmp);
 
@@ -163,4 +171,4 @@ it('QA-03: Excel con TOTAL alterado falla con código 1 y no guarda nada', funct
     expect($errores->some(fn ($e) => str_contains($e, 'IMP-19')))->toBeTrue();
 
     @unlink($tmp);
-})->skip(fn () => !env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
+})->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
