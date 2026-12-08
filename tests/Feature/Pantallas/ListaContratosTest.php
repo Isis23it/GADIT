@@ -63,7 +63,7 @@ it('RF-40: busca por concepto, pedido, proyecto y cliente', function () {
     $c = Livewire::actingAs(usuarioDeContratos())->test(ListaContratos::class);
 
     foreach (['Cimentación', 'PED-11', 'Torre Norte', 'Aurora'] as $texto) {
-        $c->set('buscar', $texto)->assertSee('Torre Norte')->assertDontSee('Plaza Sur');
+        $c->set('buscar', $texto)->assertSee('Cimentación')->assertDontSee('Acabados');
     }
 });
 
@@ -76,9 +76,9 @@ it('RF-40: filtra por proyecto, cliente, tipo y estatus, con fichas', function (
 
     $c = Livewire::actingAs(usuarioDeContratos())->test(ListaContratos::class);
 
-    $c->set('filtros.estatus', 'terminado')->assertSee('Proyecto Terminado')->assertDontSee('Proyecto Vigente')->assertSee('Estatus: Terminado');
-    $c->set('filtros.estatus', '')->set('filtros.cliente', (string) $cliente->id)->assertSee('Proyecto Vigente')->assertDontSee('Proyecto Terminado')->assertSee('Cliente: Cliente Uno');
-    $c->set('filtros.cliente', '')->set('filtros.proyecto', (string) $vigente->proyecto_id)->assertSee('Proyecto Vigente')->assertDontSee('Proyecto Padre');
+    $c->set('filtros.estatus', 'terminado')->assertSee('Concepto T')->assertDontSee('Concepto V')->assertSee('Estatus: Terminado');
+    $c->set('filtros.estatus', '')->set('filtros.cliente', (string) $cliente->id)->assertSee('Concepto V')->assertDontSee('Concepto T')->assertSee('Cliente: Cliente Uno');
+    $c->set('filtros.cliente', '')->set('filtros.proyecto', (string) $vigente->proyecto_id)->assertSee('Concepto V')->assertDontSee('Concepto P');
     $c->set('filtros.proyecto', '')->set('filtros.tipo', 'adenda')->assertSee('Concepto Adenda')->assertDontSee('Concepto V')->assertSee('Tipo: Adenda');
 });
 
@@ -89,7 +89,7 @@ it('RF-40: un filtro con valor inventado se ignora', function () {
         ->set('filtros.estatus', 'inventado')
         ->set('filtros.proyecto', '999999')
         ->set('filtros.tipo', 'x')
-        ->assertSee('Torre Norte');
+        ->assertSee('Obra civil');
 });
 
 it('RF-40: el pie suma lo filtrado', function () {
@@ -103,13 +103,13 @@ it('RF-40: el pie suma lo filtrado', function () {
 });
 
 it('RF-40: ordena por contratado en ambos sentidos y una columna inventada no truena', function () {
-    contratoDe('Proyecto CHICO', 'Uno', '100.00');
-    contratoDe('Proyecto GRANDE', 'Dos', '900.00');
+    contratoDe('Proyecto CHICO', 'Concepto chico', '100.00');
+    contratoDe('Proyecto GRANDE', 'Concepto grande', '900.00');
 
     $c = Livewire::actingAs(usuarioDeContratos())->test(ListaContratos::class)->call('ordenarPor', 'contratado');
-    $c->assertSeeInOrder(['Proyecto CHICO', 'Proyecto GRANDE']);
+    $c->assertSeeInOrder(['Concepto chico', 'Concepto grande']);
 
-    $c->call('ordenarPor', 'contratado')->assertSeeInOrder(['Proyecto GRANDE', 'Proyecto CHICO']);
+    $c->call('ordenarPor', 'contratado')->assertSeeInOrder(['Concepto grande', 'Concepto chico']);
 
     $c->set('orden', 'cualquier; drop table')->assertOk();
 });
