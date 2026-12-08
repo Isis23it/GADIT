@@ -45,13 +45,21 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-/** Añade las tres anclas que valida ImportarConcentrado a una hoja CONCENTRADO. */
+/**
+ * Añade anclas de bloques y celdas de control IMP-19 a una hoja CONCENTRADO vacía.
+ * Celdas de control en 0: C6 (contratos), C21 (subtotales), C42 (cobros), F59 (IVA).
+ */
 function anclarConcentrado(Worksheet $ws): void
 {
     $ws->setCellValue('C1', 'No PEDIDO');
     $ws->setCellValue('C3', 'CLIENTE');
     $ws->setCellValue('C5', 'FECHA');
     $ws->setCellValue('D5', 'FAC');
+    // IMP-19: celdas de control requeridas (vacías aquí porque no hay datos)
+    $ws->setCellValue([3, 6], 0);   // C6  — total contratos
+    $ws->setCellValue([3, 21], 0);  // C21 — total subtotales facturas
+    $ws->setCellValue([3, 42], 0);  // C42 — total cobros
+    $ws->setCellValue([6, 59], 0);  // F59 — IVA cobrado
 }
 
 // Helpers compartidos de las pruebas: un archivo por tema en tests/Helpers, cargado una sola vez aquí
