@@ -95,14 +95,31 @@
                 </ul>
             @endif
         @elseif ($pestana === 'ajustes')
+            @if ($puedeCrearAjuste)
+                <div class="mb-3 flex justify-end">
+                    <button type="button" wire:click="abrirAjuste"
+                            class="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">Nuevo ajuste</button>
+                </div>
+            @endif
+
             @if ($ajustes->isEmpty())
                 <p class="text-sm text-gray-600">Este contrato no tiene ajustes</p>
             @else
                 <ul class="divide-y divide-gray-200 rounded-md border border-gray-300 bg-white text-sm" aria-label="Ajustes del contrato">
                     @foreach ($ajustes as $a)
-                        <li wire:key="ajuste-{{ $a->id }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                        <li wire:key="ajuste-{{ $a->id }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
                             <span class="text-gray-900"><x-insignia color="gris">{{ $a->tipo->label() }}</x-insignia> {{ $a->concepto ?? '' }}</span>
-                            <span class="text-gray-700">{{ $a->fecha ? \App\Support\Formato::fecha($a->fecha) : 'Sin fecha' }} · <span class="tabular-nums font-medium text-gray-900">{{ \App\Support\Formato::moneda($a->importe) }}</span></span>
+                            <span class="flex flex-wrap items-center gap-2 text-gray-700">
+                                <span>{{ $a->fecha ? \App\Support\Formato::fecha($a->fecha) : 'Sin fecha' }} · <span class="tabular-nums font-medium text-gray-900">{{ \App\Support\Formato::moneda($a->importe) }}</span></span>
+                                @if ($puedeEditarAjuste)
+                                    <button type="button" wire:click="abrirAjuste({{ $a->id }})"
+                                            class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</button>
+                                @endif
+                                @if ($puedeBorrarAjuste)
+                                    <button type="button" wire:click="confirmarBorradoAjuste({{ $a->id }})"
+                                            class="min-h-11 rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50">Eliminar</button>
+                                @endif
+                            </span>
                         </li>
                     @endforeach
                 </ul>
@@ -124,4 +141,55 @@
             <livewire:adjuntos.adjuntos entidad="contrato" :registro-id="$contrato->id" :key="'adjuntos-contrato-'.$contrato->id" />
         @endif
     </div>
+
+    @if ($puedeCrearAjuste || $puedeEditarAjuste)
+        <x-modal nombre="ajuste" :titulo="$ajusteId ? 'Editar ajuste' : 'Nuevo ajuste'" :descartar="true" ancho="md">
+            <x-formulario id="f-ajuste" wire:submit="guardarAjuste" :error-regla="$errorRegla">
+                <div>
+                    <x-etiqueta para="tipoAjuste" obligatorio>Tipo</x-etiqueta>
+                    <select id="tipoAjuste" wire:model="tipoAjuste" aria-required="true"
+                            @error('tipoAjuste') aria-invalid="true" aria-describedby="tipoAjuste-error" @enderror
+                            class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        @foreach ($tiposAjuste as $tipo)
+                            <option value="{{ $tipo->value }}">{{ $tipo->label() }}</option>
+                        @endforeach
+                    </select>
+                    <x-error-campo para="tipoAjuste" />
+                </div>
+                <div>
+                    <x-etiqueta para="conceptoAjuste" :obligatorio="false">Concepto</x-etiqueta>
+                    <input id="conceptoAjuste" type="text" wire:model="conceptoAjuste" maxlength="200" autocomplete="off"
+                           @error('conceptoAjuste') aria-invalid="true" aria-describedby="conceptoAjuste-error" @enderror
+                           class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <x-error-campo para="conceptoAjuste" />
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-etiqueta para="importeAjuste" obligatorio>Importe (resta del contrato)</x-etiqueta>
+                        <input id="importeAjuste" type="text" inputmode="decimal" wire:model="importeAjuste" autocomplete="off" aria-required="true"
+                               @error('importeAjuste') aria-invalid="true" aria-describedby="importeAjuste-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base tabular-nums shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="importeAjuste" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="fechaAjuste" :obligatorio="false">Fecha</x-etiqueta>
+                        <input id="fechaAjuste" type="date" wire:model="fechaAjuste"
+                               @error('fechaAjuste') aria-invalid="true" aria-describedby="fechaAjuste-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="fechaAjuste" />
+                    </div>
+                </div>
+            </x-formulario>
+
+            <x-slot:pie>
+                <button type="button" x-on:click="cerrar()"
+                        class="min-h-11 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50">Cancelar</button>
+                <x-formulario.pie formulario="f-ajuste" />
+            </x-slot:pie>
+        </x-modal>
+    @endif
+
+    @if ($puedeBorrarAjuste)
+        <x-confirmar-borrado nombre="borrar-ajuste" registro="ajuste" wire:click="borrarAjuste">{{ $resumenPorBorrar }}</x-confirmar-borrado>
+    @endif
 </div>
