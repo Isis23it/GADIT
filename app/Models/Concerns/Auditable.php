@@ -39,7 +39,10 @@ trait Auditable
         [$antes, $despues] = match ($accion) {
             AccionBitacora::Crear => [
                 null,
-                static::filtrarAtributos($model->getAttributes(), $excluidos) ?: null,
+                array_merge(
+                    static::filtrarAtributos($model->getAttributes(), $excluidos),
+                    $model->motivoBitacora !== null ? ['motivo' => $model->motivoBitacora] : []
+                ) ?: null,
             ],
             AccionBitacora::Editar => [
                 static::filtrarAtributos(array_intersect_key($model->getOriginal(), $dirty), $excluidos) ?: null,

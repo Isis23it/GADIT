@@ -19,6 +19,7 @@ it('RN-21: CrearFactura deja su fila en la bitácora', function () {
     $factura = (new CrearFactura)->handle([
         'contrato_id' => $contrato->id,
         'folio' => 'A000001',
+        'uuid' => 'a1b2c3d4-0000-4000-8000-000000000001',
         'metodo_pago' => 'PUE',
         'forma_pago' => '03',
         'tipo' => 'estimacion',

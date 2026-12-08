@@ -42,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         // shortcut: solo modelos implementados; cada PR que añada entidad debe registrar su clave aquí.
         Relation::enforceMorphMap([
             'gasto' => Gasto::class,
+            'factura' => Factura::class,
         ]);
 
         Gate::policy(Usuario::class, UsuarioPolicy::class);

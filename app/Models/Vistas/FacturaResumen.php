@@ -6,8 +6,14 @@ use App\Enums\EstatusFactura;
 use App\Enums\MetodoPago;
 use App\Enums\SituacionFactura;
 use App\Enums\TipoFactura;
+use Illuminate\Support\Carbon;
 
-/** Una fila de `v_facturas`: retención, subtotal, IVA, total, cobrado, saldo y situación (RF-42, RN-02, RN-07). */
+/**
+ * Una fila de `v_facturas`: retención, subtotal, IVA, total, cobrado, saldo y situación (RF-42, RN-02, RN-07).
+ *
+ * @property SituacionFactura $situacion
+ * @property Carbon|null $fecha_vencimiento
+ */
 class FacturaResumen extends VistaSoloLectura
 {
     protected $table = 'v_facturas';
