@@ -115,17 +115,18 @@ it('IMP-05: encabezado incorrecto falla sin importar nada', function () {
 
 // ── IMP-07 ────────────────────────────────────────────────────────────────────
 
-it('IMP-07: fila sin importe con otros datos se reporta y no se importa', function () {
+it('IMP-07: fila sin importe con otros datos se informa pero no bloquea la importación', function () {
     $this->seed(CatalogosBaseSeeder::class);
     $ruta = tmpXlsx();
 
     crearExcelConGastos($ruta, [
-        [1, new DateTime('2024-03-15'), null, 1500.00, 'Normal',          'COMBUSTIBLE', 'BAJIO', null],
-        [2, new DateTime('2024-03-16'), null, 0,       'Sin importe pero con concepto', 'FERRETERIA', 'BAJIO', null],
+        [1, new DateTime('2024-03-15'), null, 1500.00, 'Normal',                       'COMBUSTIBLE', 'BAJIO', null],
+        [2, new DateTime('2024-03-16'), null, 0,       'Sin importe pero con concepto', 'FERRETERIA',  'BAJIO', null],
     ]);
 
-    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
-    expect(Gasto::count())->toBe(0); // IMP-03: todo o nada
+    // La fila sin importe no es un error bloqueante: la válida se importa.
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(1);
 
     @unlink($ruta);
 });

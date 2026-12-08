@@ -21,21 +21,43 @@ class ImportarGastos extends Action
     private const FECHA_MINIMA = '2020-01-01';
 
     /**
-     * Importa una hoja de gastos (IMP-04 a IMP-13). Debe correr dentro de la transacción del comando.
+     * Importa una hoja de gastos (IMP-04 a IMP-13, IMP-19). Debe correr dentro de la transacción del comando.
      *
      * @param  list<list<mixed>>  $filas
-     * @return array{importados: int, ya_existentes: int, errores: list<string>, total_excel: string|null, sin_mapear: array<string, int>}
+     * @return array{
+     *   importados: int,
+     *   ya_existentes: int,
+     *   errores: list<string>,
+     *   total_excel: string|null,
+     *   suma_leida: string,
+     *   fecha_min: string|null,
+     *   fecha_max: string|null,
+     *   sin_importe: list<string>,
+     *   sin_numero: list<int>,
+     *   sin_mapear: array<string, int>,
+     *   grupos_identicos: list<array{fecha: string, importe: string, concepto: string, responsable: string, entradas: list<array{no: int|null, fila: int}>}>,
+     *   con_nota_resp: int,
+     *   beneficiarios: array<string, array{partidas: int, importe: string}>,
+     *   comisiones_sin_beneficiario: array{partidas: int, importe: string},
+     *   por_cuenta: array<string, array{partidas: int, importe: string}>,
+     *   por_grupo: array<string, array{partidas: int, importe: string}>,
+     *   autocomprobaciones: list<array{nombre: string, esperado: string, obtenido: string, ok: bool}>,
+     * }
      */
     public function handle(string $hoja, array $filas): array
     {
         // IMP-05: validar encabezados (hoja vacía o sin filas es válida: 0 partidas)
         if ($error = $this->validarEncabezados($hoja, $filas)) {
-            return ['importados' => 0, 'ya_existentes' => 0, 'errores' => [$error], 'total_excel' => null, 'sin_mapear' => []];
+            return $this->vacio([$error]);
         }
 
         // Cargar catálogos una sola vez (evita N+1)
         $cuentas = Cuenta::pluck('id', 'nombre')->all();
         $categorias = Categoria::pluck('id', 'nombre')->all();
+        // pluck raw para evitar el cast a GrupoCategoria (necesitamos el string para clave de array)
+        $categoriasGrupoMap = Categoria::pluck('grupo', 'id')
+            ->map(fn ($g) => $g instanceof \BackedEnum ? $g->value : (string) $g)
+            ->all();
         $personas = Persona::where('es_socio', true)->pluck('id', 'nombre')->all();
         $responsables = config('importacion.responsables');
         $categoriasMap = config('importacion.categorias');
@@ -48,6 +70,20 @@ class ImportarGastos extends Action
         $errores = [];
         $numerosVistos = []; // IMP-13: numero_origen => excel_row (mismo lote)
         $nulosInsertados = []; // IMP-13: clave para nulos ya insertados en este lote
+
+        // IMP-19 / informe
+        $sumaLeida = BigDecimal::of('0');
+        $fechaMin = null;
+        $fechaMax = null;
+        $sinImporte = []; // IMP-07: filas con datos pero sin importe — no bloquean
+        $sinNumero = []; // filas sin numero_origen
+        $tupleMap = []; // tupleKey => ['datos' => [...], 'entradas' => [{no, fila}]]
+        $conNotaResp = 0;
+        $beneficiariosMap = [];
+        $csbPartidas = 0; // comisiones_sin_beneficiario
+        $csbImporte = BigDecimal::of('0');
+        $porCuenta = [];
+        $porGrupo = [];
 
         foreach ($filas as $idx => $fila) {
             if ($idx < 2) {
@@ -79,10 +115,10 @@ class ImportarGastos extends Action
                 continue;
             }
 
-            // IMP-07: sin importe pero con otros datos → reportar
+            // IMP-07: sin importe pero con otros datos → informar (no bloquear)
             $tieneOtros = array_filter([$fechaRaw, $concepRaw, $categoriaRaw, $responsableRaw, $obsRaw], fn ($v) => $v !== null && $v !== '');
             if (($importeRaw === null || $importeRaw === '' || $importeRaw == 0) && $tieneOtros) {
-                $errores[] = "[{$hoja}] Fila {$excelFila}: sin importe — ".($concepRaw !== null && $concepRaw !== '' ? $concepRaw : '(sin concepto)');
+                $sinImporte[] = "[{$hoja}] Fila {$excelFila}: ".($concepRaw !== null && $concepRaw !== '' ? (string) $concepRaw : '(sin concepto)');
 
                 continue;
             }
@@ -166,9 +202,11 @@ class ImportarGastos extends Action
             $categoriaId = $categorias[$nombreCat];
 
             // IMP-10: añadir nota si el responsable no es el "propio" de la cuenta
+            $tieneNotaResp = false;
             if (! in_array($respNorm, self::RESPONSABLES_PROPIOS, true)) {
                 $nota = "[resp. original: {$respNorm}]";
                 $obs = $obs !== null ? "{$obs} {$nota}" : $nota;
+                $tieneNotaResp = true;
             }
 
             // IMP-08: concepto vacío → '(sin concepto)'
@@ -195,6 +233,64 @@ class ImportarGastos extends Action
 
                 continue;
             }
+
+            // IMP-11: beneficiario para partidas de UTILIDAD
+            $beneficiarioId = null;
+            $beneficiarioNombre = null;
+            if ($nombreCat === 'UTILIDAD') {
+                $conceptoNorm = $this->normalizar($concepto);
+                foreach ($sociosUtilidad as $prefijo => $nombreSocio) {
+                    if (str_starts_with($conceptoNorm, $prefijo)) {
+                        $beneficiarioId = $personas[$nombreSocio] ?? null;
+                        $beneficiarioNombre = $nombreSocio;
+                        break;
+                    }
+                }
+            }
+
+            // ── Acumular estadísticas de TODAS las filas válidas (IMP-19 + informe) ──
+            $sumaLeida = $sumaLeida->plus(BigDecimal::of($importe));
+
+            if ($fechaMin === null || $fecha < $fechaMin) {
+                $fechaMin = $fecha;
+            }
+            if ($fechaMax === null || $fecha > $fechaMax) {
+                $fechaMax = $fecha;
+            }
+
+            if ($numero === null) {
+                $sinNumero[] = $excelFila;
+            }
+
+            $tupleKey = "{$fecha}|{$importe}|{$concepto}|{$respNorm}";
+            $tupleMap[$tupleKey]['datos'] ??= [$fecha, $importe, $concepto, $respNorm];
+            $tupleMap[$tupleKey]['entradas'][] = ['no' => $numero, 'fila' => $excelFila];
+
+            // porCuenta y porGrupo
+            $porCuenta[$nombreCuenta]['partidas'] = ($porCuenta[$nombreCuenta]['partidas'] ?? 0) + 1;
+            $porCuenta[$nombreCuenta]['importe'] = (string) BigDecimal::of($porCuenta[$nombreCuenta]['importe'] ?? '0.00')
+                ->plus($importe)->toScale(2);
+
+            $grupo = $categoriasGrupoMap[$categoriaId] ?? 'otros';
+            $porGrupo[$grupo]['partidas'] = ($porGrupo[$grupo]['partidas'] ?? 0) + 1;
+            $porGrupo[$grupo]['importe'] = (string) BigDecimal::of($porGrupo[$grupo]['importe'] ?? '0.00')
+                ->plus($importe)->toScale(2);
+
+            if ($tieneNotaResp) {
+                $conNotaResp++;
+            }
+
+            if ($nombreCat === 'UTILIDAD') {
+                if ($beneficiarioNombre !== null) {
+                    $beneficiariosMap[$beneficiarioNombre]['partidas'] = ($beneficiariosMap[$beneficiarioNombre]['partidas'] ?? 0) + 1;
+                    $beneficiariosMap[$beneficiarioNombre]['importe'] = (string) BigDecimal::of($beneficiariosMap[$beneficiarioNombre]['importe'] ?? '0.00')
+                        ->plus($importe)->toScale(2);
+                } else {
+                    $csbPartidas++;
+                    $csbImporte = $csbImporte->plus($importe);
+                }
+            }
+            // ── fin acumulación ──────────────────────────────────────────────
 
             // IMP-13: verificar existencia en BD (incluye borrados lógicos)
             if ($numero !== null) {
@@ -225,18 +321,6 @@ class ImportarGastos extends Action
                 $nulosInsertados[] = $clave;
             }
 
-            // IMP-11: beneficiario solo para partidas de UTILIDAD
-            $beneficiarioId = null;
-            if ($nombreCat === 'UTILIDAD') {
-                $conceptoNorm = $this->normalizar($concepto);
-                foreach ($sociosUtilidad as $prefijo => $nombreSocio) {
-                    if (str_starts_with($conceptoNorm, $prefijo)) {
-                        $beneficiarioId = $personas[$nombreSocio] ?? null;
-                        break;
-                    }
-                }
-            }
-
             // IMP-20: no se escribe una fila por partida en bitácora
             Gasto::withoutEvents(fn () => Gasto::unguarded(fn () => Gasto::create([
                 'fecha' => $fecha,
@@ -253,12 +337,58 @@ class ImportarGastos extends Action
             $importados++;
         }
 
+        // IMP-19: autocomprobación suma leída vs TOTAL del Excel
+        $autocomprobaciones = [];
+        if ($totalExcel !== null) {
+            $sumaLeidaStr = (string) $sumaLeida->toScale(2);
+            $ok = $sumaLeida->compareTo(BigDecimal::of($totalExcel)) === 0;
+            $autocomprobaciones[] = [
+                'nombre' => "Suma {$hoja} vs TOTAL Excel",
+                'esperado' => $totalExcel,
+                'obtenido' => $sumaLeidaStr,
+                'ok' => $ok,
+            ];
+            if (! $ok) {
+                $errores[] = "[{$hoja}] IMP-19: suma leída {$sumaLeidaStr} ≠ TOTAL Excel {$totalExcel}";
+            }
+        }
+
+        // Construir grupos_identicos: tuplas con 2+ apariciones
+        $gruposIdenticos = [];
+        foreach ($tupleMap as $entry) {
+            if (count($entry['entradas']) > 1) {
+                [$fecha, $importe, $concepto, $responsable] = $entry['datos'];
+                $gruposIdenticos[] = [
+                    'fecha' => $fecha,
+                    'importe' => $importe,
+                    'concepto' => $concepto,
+                    'responsable' => $responsable,
+                    'entradas' => $entry['entradas'],
+                ];
+            }
+        }
+
         return [
             'importados' => $importados,
             'ya_existentes' => $yaExistentes,
             'errores' => $errores,
             'total_excel' => $totalExcel,
+            'suma_leida' => (string) $sumaLeida->toScale(2),
+            'fecha_min' => $fechaMin,
+            'fecha_max' => $fechaMax,
+            'sin_importe' => $sinImporte,
+            'sin_numero' => $sinNumero,
             'sin_mapear' => $sinMapear,
+            'grupos_identicos' => $gruposIdenticos,
+            'con_nota_resp' => $conNotaResp,
+            'beneficiarios' => $beneficiariosMap,
+            'comisiones_sin_beneficiario' => [
+                'partidas' => $csbPartidas,
+                'importe' => (string) $csbImporte->toScale(2),
+            ],
+            'por_cuenta' => $porCuenta,
+            'por_grupo' => $porGrupo,
+            'autocomprobaciones' => $autocomprobaciones,
         ];
     }
 
@@ -283,5 +413,34 @@ class ImportarGastos extends Action
         }
 
         return null;
+    }
+
+    /**
+     * Resultado vacío por error de encabezados.
+     *
+     * @param  list<string>  $errores
+     * @return array{importados: int, ya_existentes: int, errores: list<string>, total_excel: null, suma_leida: string, fecha_min: null, fecha_max: null, sin_importe: array<never>, sin_numero: array<never>, sin_mapear: array<never>, grupos_identicos: array<never>, con_nota_resp: int, beneficiarios: array<never>, comisiones_sin_beneficiario: array{partidas: int, importe: string}, por_cuenta: array<never>, por_grupo: array<never>, autocomprobaciones: array<never>}
+     */
+    private function vacio(array $errores): array
+    {
+        return [
+            'importados' => 0,
+            'ya_existentes' => 0,
+            'errores' => $errores,
+            'total_excel' => null,
+            'suma_leida' => '0.00',
+            'fecha_min' => null,
+            'fecha_max' => null,
+            'sin_importe' => [],
+            'sin_numero' => [],
+            'sin_mapear' => [],
+            'grupos_identicos' => [],
+            'con_nota_resp' => 0,
+            'beneficiarios' => [],
+            'comisiones_sin_beneficiario' => ['partidas' => 0, 'importe' => '0.00'],
+            'por_cuenta' => [],
+            'por_grupo' => [],
+            'autocomprobaciones' => [],
+        ];
     }
 }
