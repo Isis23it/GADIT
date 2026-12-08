@@ -2,7 +2,7 @@
     @if ($puedeRegistrar)
         <div class="mb-3 flex justify-end">
             <button type="button" wire:click="abrirRegistro" @disabled($seleccion === [])
-                    class="min-h-11 rounded-lg bg-indigo-700 px-4 text-sm font-medium text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">Registrar complemento@if ($seleccion !== []) ({{ count($seleccion) }})@endif</button>
+                    class="min-h-11 rounded-lg bg-indigo-700 px-4 text-sm font-medium text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50">Registrar complemento{{ $seleccion !== [] ? ' ('.count($seleccion).')' : '' }}</button>
         </div>
     @endif
 
