@@ -7,6 +7,7 @@ use App\Actions\ContratoAjustes\EditarAjuste;
 use App\Actions\ContratoAjustes\EliminarAjuste;
 use App\Enums\EstatusContrato;
 use App\Enums\TipoAjuste;
+use App\Enums\TipoContrato;
 use App\Livewire\Concerns\ConFormulario;
 use App\Models\Contrato;
 use App\Models\ContratoAjuste;
@@ -258,6 +259,8 @@ class DetalleContrato extends Component
             'puedeCrearAjuste' => Gate::allows('create', ContratoAjuste::class),
             'puedeEditarAjuste' => Gate::allows('update', new ContratoAjuste),
             'puedeBorrarAjuste' => Gate::allows('delete', new ContratoAjuste),
+            'puedeEditar' => Gate::allows('update', $contrato),
+            'puedeAdenda' => Gate::allows('create', Contrato::class) && $contrato->tipo === TipoContrato::Contrato,
             'puedeFacturar' => Gate::allows('create', Factura::class) && $contrato->estatus !== EstatusContrato::Cancelado,
         ]);
     }

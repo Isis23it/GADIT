@@ -6,10 +6,12 @@ use App\Enums\EstatusContrato;
 use App\Enums\TipoContrato;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
+use App\Models\Contrato;
 use App\Models\Proyecto;
 use App\Models\Vistas\ContratoResumen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -110,6 +112,7 @@ class ListaContratos extends Component
             'direccionActiva' => $direccion,
             'fichas' => $fichas,
             'hayFiltros' => $this->hayFiltrosActivos(),
+            'puedeCrear' => Gate::allows('create', Contrato::class),
         ]);
     }
 }

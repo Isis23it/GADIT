@@ -15,6 +15,12 @@
 
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('contratos') }}" class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50">Volver a contratos</a>
+            @if ($puedeEditar)
+                <a href="{{ route('contratos.editar', $contrato->id) }}" class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
+            @endif
+            @if ($puedeAdenda)
+                <a href="{{ route('contratos.adenda', $contrato->id) }}" class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50">Nueva adenda</a>
+            @endif
             @if ($puedeFacturar)
                 <a href="{{ route('facturas.crear', ['contrato' => $contrato->id]) }}" class="inline-flex min-h-11 items-center justify-center rounded-md bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">Nueva factura</a>
             @endif

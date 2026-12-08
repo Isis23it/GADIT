@@ -1,4 +1,10 @@
 <div>
+    @if ($puedeCrear)
+        <div class="mb-3 flex justify-end">
+            <x-boton-accion :href="route('contratos.crear')">Nuevo contrato</x-boton-accion>
+        </div>
+    @endif
+
     <x-listado.barra etiqueta="Buscar por concepto, pedido, proyecto o cliente" :tamanos="$this->tamanosPagina()"
                      :ordenes="['proyecto' => 'Proyecto', 'concepto' => 'Concepto', 'contratado' => 'Contratado', 'neto' => 'Neto', 'por_facturar' => 'Por facturar', 'por_cobrar' => 'Por cobrar']"
                      :orden-activo="$ordenActivo" :direccion="$direccionActiva">
