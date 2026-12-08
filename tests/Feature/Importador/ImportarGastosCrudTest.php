@@ -24,7 +24,9 @@ function crearExcelConGastos(string $ruta, array $gaditRows = [], array $gadit2R
     setHeadersGastos($gadit2);
     setRowsGastos($gadit2, $gadit2Rows);
 
-    $s->createSheet()->setTitle('CONCENTRADO');
+    $c = $s->createSheet();
+    $c->setTitle('CONCENTRADO');
+    anclarConcentrado($c);
 
     IOFactory::createWriter($s, 'Xlsx')->save($ruta);
 }
