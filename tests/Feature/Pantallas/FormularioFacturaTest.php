@@ -3,6 +3,7 @@
 use App\Enums\AccionBitacora;
 use App\Enums\EstatusFactura;
 use App\Enums\RolUsuario;
+use App\Exceptions\ExcedeContratoNeto;
 use App\Livewire\Facturas\FormularioFactura;
 use App\Livewire\Facturas\ListaFacturas;
 use App\Models\Bitacora;
@@ -326,4 +327,19 @@ it('RN-20: el admin sí ve «Cancelar» en una factura emitida y «Reactivar» e
     Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaFacturas::class)
         ->assertSeeHtml('confirmarCancelacion(')
         ->assertSeeHtml('reactivar(');
+});
+
+it('RF-42: editar una factura histórica sin método de pago abre el formulario con el método vacío', function () {
+    $factura = Factura::factory()->create(['metodo_pago' => null, 'forma_pago' => null]);
+
+    Livewire::actingAs(capturaDeFacturas())->test(FormularioFactura::class, ['factura' => $factura])
+        ->assertOk()
+        ->assertSet('metodoPago', '')
+        ->assertSet('formaPago', '');
+});
+
+it('DEC-03: el aviso de exceso del contrato neto formatea el importe sin pasar por float', function () {
+    $e = new ExcedeContratoNeto('12345678901234.57');
+
+    expect($e->getMessage())->toBe('Lo facturado excede el contrato neto en $12,345,678,901,234.57. ¿Continuar?');
 });

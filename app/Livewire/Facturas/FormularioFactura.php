@@ -85,7 +85,7 @@ class FormularioFactura extends Component
         $this->contratoId = $factura->contrato_id;
         $this->folio = $factura->folio;
         $this->uuid = $factura->uuid;
-        $this->metodoPago = $factura->metodo_pago->value ?? '';
+        $this->metodoPago = $factura->metodo_pago?->value ?? '';
         $this->formaPago = $factura->forma_pago ?? '';
         $this->tipo = $factura->tipo->value;
         $this->numeroEstimacion = $factura->numero_estimacion === null ? null : (string) $factura->numero_estimacion;

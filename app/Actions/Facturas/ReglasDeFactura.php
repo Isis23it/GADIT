@@ -327,7 +327,7 @@ final class ReglasDeFactura
 
         $dia = self::fecha($emision, 'La fecha de emisión');
 
-        if ($actual === null || array_key_exists('fecha_emision', $datos) && $emision !== $actual->fecha_emision->toDateString()) {
+        if ($actual === null || (array_key_exists('fecha_emision', $datos) && $emision !== $actual->fecha_emision->toDateString())) {
             if ($dia->gt(Carbon::now(self::ZONA)->startOfDay())) {
                 throw new ReglaDeNegocioException('La fecha de emisión no puede ser posterior a hoy');
             }
