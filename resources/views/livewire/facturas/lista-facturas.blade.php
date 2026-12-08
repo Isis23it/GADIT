@@ -148,6 +148,10 @@
                                         <a href="{{ route('facturas.editar', $f->id) }}"
                                            class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
                                     @endif
+                                    @if ($puedeCobrar && $f->estatus->value === 'emitida' && \App\Support\Dinero::of((string) $f->saldo)->isGreaterThan(\App\Support\Dinero::of('0.01')))
+                                        <a href="{{ route('cobros', ['factura' => $f->id]) }}"
+                                           class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Cobrar</a>
+                                    @endif
                                     @if ($puedeCancelar)
                                         @if ($f->estatus->value === 'emitida')
                                             <button type="button" wire:click="confirmarCancelacion({{ $f->id }})"
@@ -201,6 +205,10 @@
                                         <a href="{{ route('facturas.editar', $f->id) }}"
                                            class="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
                                     @endif
+                        @if ($puedeCobrar && $f->estatus->value === 'emitida' && \App\Support\Dinero::of((string) $f->saldo)->isGreaterThan(\App\Support\Dinero::of('0.01')))
+                            <a href="{{ route('cobros', ['factura' => $f->id]) }}"
+                               class="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Cobrar</a>
+                        @endif
                                     @if ($puedeCancelar)
                                         @if ($f->estatus->value === 'emitida')
                                             <button type="button" wire:click="confirmarCancelacion({{ $f->id }})"

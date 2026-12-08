@@ -1,4 +1,10 @@
 <div>
+    @if ($puedeCrear)
+        <div class="mb-3 flex justify-end">
+            <x-boton-accion wire:click="abrir">Nuevo cobro</x-boton-accion>
+        </div>
+    @endif
+
     <x-listado.barra etiqueta="Buscar por folio, referencia o UUID del complemento" :tamanos="$this->tamanosPagina()"
                      :ordenes="['fecha' => 'Fecha', 'folio' => 'Folio', 'importe' => 'Importe', 'total' => 'Total']"
                      :orden-activo="$ordenActivo" :direccion="$direccionActiva">
@@ -74,6 +80,9 @@
                         <th scope="col" class="px-4 py-3 font-medium">Forma de pago</th>
                         <th scope="col" class="px-4 py-3 font-medium">Referencia</th>
                         <th scope="col" class="px-4 py-3 font-medium">Complemento</th>
+                        @if ($puedeEditar || $puedeBorrar)
+                            <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -92,6 +101,18 @@
                             <td class="whitespace-nowrap px-4 py-3">
                                 <x-insignia :color="match ($complemento) { 'Sí' => 'verde', 'Pendiente' => 'ambar', default => 'gris' }">{{ $complemento }}</x-insignia>
                             </td>
+                            @if ($puedeEditar || $puedeBorrar)
+                                <td class="whitespace-nowrap px-4 py-1 text-right">
+                                    @if ($puedeEditar)
+                                        <button type="button" wire:click="abrir({{ $c->id }})"
+                                                class="min-h-11 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</button>
+                                    @endif
+                                    @if ($puedeBorrar)
+                                        <button type="button" wire:click="confirmarBorrado({{ $c->id }})"
+                                                class="min-h-11 rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50">Eliminar</button>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -101,7 +122,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-suma="importe">{{ \App\Support\Formato::moneda($sumas['importe']) }}</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-suma="iva">{{ \App\Support\Formato::moneda($sumas['iva']) }}</td>
                         <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-suma="total">{{ \App\Support\Formato::moneda($sumas['total']) }}</td>
-                        <td colspan="3"></td>
+                        <td colspan="{{ $puedeEditar || $puedeBorrar ? 4 : 3 }}"></td>
                     </tr>
                 </tfoot>
             </table>
@@ -124,10 +145,128 @@
                     <div class="mt-2">
                         <x-insignia :color="match ($complemento) { 'Sí' => 'verde', 'Pendiente' => 'ambar', default => 'gris' }">Complemento: {{ $complemento }}</x-insignia>
                     </div>
+                    @if ($puedeEditar || $puedeBorrar)
+                        <div class="mt-3 flex gap-2">
+                            @if ($puedeEditar)
+                                <button type="button" wire:click="abrir({{ $c->id }})"
+                                        class="min-h-11 flex-1 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</button>
+                            @endif
+                            @if ($puedeBorrar)
+                                <button type="button" wire:click="confirmarBorrado({{ $c->id }})"
+                                        class="min-h-11 flex-1 rounded-md border border-red-300 bg-white px-3 text-sm font-medium text-red-700 hover:bg-red-50">Eliminar</button>
+                            @endif
+                        </div>
+                    @endif
                 </li>
             @endforeach
         </ul>
 
         <x-listado.paginacion :paginador="$cobros" />
+    @endif
+
+    @if ($puedeCrear || $puedeEditar)
+        <x-modal nombre="cobro" :titulo="$cobroId ? 'Editar cobro' : 'Nuevo cobro'" :descartar="true" ancho="lg">
+            <x-formulario id="f-cobro" wire:submit="guardar" :error-regla="$errorRegla">
+                <div>
+                    <x-etiqueta para="facturaId" obligatorio>Factura</x-etiqueta>
+                    <select id="facturaId" wire:model.live="facturaId" aria-required="true" @disabled($cobroId !== null)
+                            @error('facturaId') aria-invalid="true" aria-describedby="facturaId-error" @enderror
+                            class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <option value="">Elige una factura</option>
+                        @foreach ($facturasOpciones as $id => $etiqueta)
+                            <option value="{{ $id }}">{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                    <x-error-campo para="facturaId" />
+                    @if ($resumenFactura)
+                        <p class="mt-1 text-sm text-gray-700" data-campo="saldo-factura">Saldo pendiente sin IVA: {{ \App\Support\Formato::moneda((string) \App\Support\Dinero::of((string) $resumenFactura->subtotal)->minus((string) $resumenFactura->cobrado_sin_iva)->round()) }} · Total pendiente: {{ \App\Support\Formato::moneda($resumenFactura->saldo) }}</p>
+                    @endif
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-etiqueta para="fecha" obligatorio>Fecha</x-etiqueta>
+                        <input id="fecha" type="date" wire:model="fecha" aria-required="true"
+                               @error('fecha') aria-invalid="true" aria-describedby="fecha-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="fecha" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="cuentaId" obligatorio>Cuenta</x-etiqueta>
+                        <select id="cuentaId" wire:model="cuentaId" aria-required="true"
+                                @error('cuentaId') aria-invalid="true" aria-describedby="cuentaId-error" @enderror
+                                class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                            <option value="">Elige una cuenta</option>
+                            @foreach ($cuentasActivas as $id => $nombre)
+                                <option value="{{ $id }}">{{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                        <x-error-campo para="cuentaId" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="importe" obligatorio>Importe (sin IVA)</x-etiqueta>
+                        <input id="importe" type="text" inputmode="decimal" wire:model.blur="importe" autocomplete="off" aria-required="true"
+                               @error('importe') aria-invalid="true" aria-describedby="importe-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base tabular-nums shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="importe" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="iva" :obligatorio="false">IVA</x-etiqueta>
+                        <input id="iva" type="text" inputmode="decimal" wire:model="iva" autocomplete="off"
+                               @error('iva') aria-invalid="true" aria-describedby="iva-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base tabular-nums shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="iva" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="formaPago" obligatorio>Forma de pago</x-etiqueta>
+                        <select id="formaPago" wire:model="formaPago" aria-required="true"
+                                @error('formaPago') aria-invalid="true" aria-describedby="formaPago-error" @enderror
+                                class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                            @foreach ($formasPago as $codigo => $nombre)
+                                <option value="{{ $codigo }}">{{ $codigo }} · {{ $nombre }}</option>
+                            @endforeach
+                        </select>
+                        <x-error-campo para="formaPago" />
+                    </div>
+                    <div>
+                        <x-etiqueta para="referencia" :obligatorio="false">Referencia</x-etiqueta>
+                        <input id="referencia" type="text" wire:model="referencia" maxlength="80" autocomplete="off"
+                               @error('referencia') aria-invalid="true" aria-describedby="referencia-error" @enderror
+                               class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                        <x-error-campo para="referencia" />
+                    </div>
+                </div>
+                <div>
+                    <x-etiqueta para="complementoUuid" :obligatorio="false">UUID del complemento de pago</x-etiqueta>
+                    <input id="complementoUuid" type="text" wire:model="complementoUuid" maxlength="36" autocomplete="off"
+                           @error('complementoUuid') aria-invalid="true" aria-describedby="complementoUuid-error" @enderror
+                           class="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 px-3 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm">
+                    <x-error-campo para="complementoUuid" />
+                    @if ($resumenFactura && $resumenFactura->metodo_pago?->value === 'PPD')
+                        <p class="mt-1 text-sm text-amber-800" data-campo="aviso-ppd">La factura es PPD: cada cobro debe llevar su Complemento de Pago. Si aún no lo tienes, puedes guardar y registrarlo después en Complementos pendientes.</p>
+                    @endif
+                </div>
+                <div>
+                    <x-etiqueta para="notas" :obligatorio="false">Notas</x-etiqueta>
+                    <textarea id="notas" rows="2" wire:model="notas" maxlength="255"
+                              @error('notas') aria-invalid="true" aria-describedby="notas-error" @enderror
+                              class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm focus:border-blue-700 focus:ring-2 focus:ring-blue-700 sm:text-sm"></textarea>
+                    <x-error-campo para="notas" />
+                </div>
+            </x-formulario>
+
+            <x-slot:pie>
+                <button type="button" x-on:click="cerrar()"
+                        class="min-h-11 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50">Cancelar</button>
+                <x-formulario.pie formulario="f-cobro" />
+            </x-slot:pie>
+        </x-modal>
+    @endif
+
+    @if ($puedeBorrar)
+        <x-confirmar-borrado nombre="borrar-cobro" registro="cobro" wire:click="borrar">{{ $resumenPorBorrar }}</x-confirmar-borrado>
+    @endif
+
+    @if ($abrirAlCargar)
+        <div x-data x-init="$nextTick(() => $dispatch('abrir-modal', { nombre: 'cobro' }))"></div>
     @endif
 </div>
