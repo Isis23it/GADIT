@@ -3,8 +3,20 @@
 namespace App\Models\Vistas;
 
 use App\Enums\TipoCuenta;
+use Illuminate\Support\Carbon;
 
-/** Una fila de `v_saldo_cuentas`: «Dónde está el dinero» (RF-60, RN-14). */
+/**
+ * Una fila de `v_saldo_cuentas`: «Dónde está el dinero» (RF-60, RN-14).
+ *
+ * @property int $cuenta_id
+ * @property string $nombre
+ * @property TipoCuenta $tipo
+ * @property string $saldo_inicial
+ * @property Carbon|null $fecha_saldo_inicial
+ * @property string $entradas
+ * @property string $salidas
+ * @property string $saldo
+ */
 class SaldoCuenta extends VistaSoloLectura
 {
     protected $table = 'v_saldo_cuentas';
