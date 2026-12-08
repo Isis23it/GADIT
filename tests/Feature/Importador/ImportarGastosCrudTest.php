@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Importacion\ImportarGastos;
+use App\Actions\Importacion\LeerHojasExcel;
 use App\Models\Gasto;
 use Database\Seeders\CatalogosBaseSeeder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -404,6 +405,55 @@ it('IMP-11: UTILIDAD sin prefijo de socio queda con beneficiario_id nulo', funct
 
     $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
     expect(Gasto::first()->beneficiario_id)->toBeNull();
+
+    @unlink($ruta);
+});
+
+it('IMP-13: segunda corrida omite partida borrada lógicamente', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 500.00, 'Primera', 'COMBUSTIBLE', 'BAJIO', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(1);
+
+    Gasto::first()->delete();
+    expect(Gasto::withTrashed()->count())->toBe(1);
+    expect(Gasto::count())->toBe(0);
+
+    // Segunda corrida: la partida está borrada lógicamente, IMP-13 no la restaura
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::withTrashed()->count())->toBe(1);
+    expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-19: TOTAL en celda con fórmula: LeerHojasExcel evalúa la fórmula', function () {
+    $ruta = tmpXlsx();
+
+    $s = new Spreadsheet;
+    $gadit = $s->getActiveSheet();
+    $gadit->setTitle('GADIT');
+    setHeadersGastos($gadit);
+    $gadit->setCellValue([4, 3], 500.00);
+    $gadit->setCellValue([4, 4], 300.00);
+    $gadit->setCellValue([2, 5], 'TOTAL');
+    $gadit->setCellValue([4, 5], '=D3+D4');
+    $s->createSheet()->setTitle('GADIT 2');
+    $c = $s->createSheet();
+    $c->setTitle('CONCENTRADO');
+    anclarConcentrado($c);
+    IOFactory::createWriter($s, 'Xlsx')->save($ruta);
+
+    $hojas = (new LeerHojasExcel)->leer($ruta);
+    // índice 4 = fila 5 (0-based); columna 3 = D
+    $fila = $hojas['gadit'][4];
+    expect(is_numeric($fila[3]))->toBeTrue('=D3+D4 debe evaluarse como número');
+    expect((float) $fila[3])->toBe(800.0);
 
     @unlink($ruta);
 });
