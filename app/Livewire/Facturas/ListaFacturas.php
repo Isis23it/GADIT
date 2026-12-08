@@ -9,6 +9,7 @@ use App\Enums\SituacionFactura;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
+use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\Factura;
 use App\Models\Proyecto;
@@ -231,6 +232,7 @@ class ListaFacturas extends Component
             'hoy' => now('America/Mexico_City')->startOfDay(),
             // La Policy se pregunta con el modelo real: las filas son de `v_facturas`, que no tiene Policy
             'puedeEditar' => Gate::allows('update', new Factura),
+            'puedeCobrar' => Gate::allows('create', Cobro::class),
             'puedeCancelar' => Gate::allows('delete', new Factura),
             'puedeReactivar' => Gate::allows('restore', new Factura),
         ]);

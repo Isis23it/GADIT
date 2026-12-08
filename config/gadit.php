@@ -6,6 +6,9 @@ return [
     'tolerancia_saldo' => '0.01',
     'tolerancia_iva_cobro' => '0.05',
 
+    // PEN-12: días desde el cobro a partir de los cuales un complemento pendiente se resalta. Vacío = sin resaltar.
+    'complemento_alerta_dias' => null,
+
     // Catálogo SAT c_FormaPago más usado (RN-04): con PPD la forma es siempre 99.
     'formas_pago' => [
         '01' => 'Efectivo',
