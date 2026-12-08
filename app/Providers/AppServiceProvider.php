@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'gasto' => Gasto::class,
             'factura' => Factura::class,
+            'contrato' => Contrato::class,
         ]);
 
         Gate::policy(Usuario::class, UsuarioPolicy::class);

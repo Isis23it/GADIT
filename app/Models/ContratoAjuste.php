@@ -8,8 +8,14 @@ use Database\Factories\ContratoAjusteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** Borrado físico, siempre con registro en la bitácora (TDD §8). */
+/**
+ * Borrado físico, siempre con registro en la bitácora (TDD §8).
+ *
+ * @property TipoAjuste $tipo
+ * @property Carbon|null $fecha
+ */
 class ContratoAjuste extends Model
 {
     /** @use HasFactory<ContratoAjusteFactory> */

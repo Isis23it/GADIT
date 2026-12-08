@@ -76,6 +76,12 @@ class FormularioFactura extends Component
             $this->abrirFormulario();
             $this->fechaEmision = now('America/Mexico_City')->toDateString();
 
+            // «Nueva factura» desde el detalle de un contrato llega con ?contrato=ID
+            $pedido = request()->query('contrato');
+            if (is_string($pedido) && ctype_digit($pedido) && Contrato::query()->whereKey((int) $pedido)->exists()) {
+                $this->contratoId = (int) $pedido;
+            }
+
             return;
         }
 
