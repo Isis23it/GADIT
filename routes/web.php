@@ -12,6 +12,7 @@ use App\Livewire\Catalogos\Personas;
 use App\Livewire\Catalogos\Proyectos;
 use App\Livewire\Cobros\ComplementosPendientes;
 use App\Livewire\Cobros\ListaCobros;
+use App\Livewire\Contratos\DetalleContrato;
 use App\Livewire\Contratos\ListaContratos;
 use App\Livewire\Facturas\DetalleFactura;
 use App\Livewire\Facturas\FormularioFactura;
@@ -62,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/categorias', Categorias::class)->name('categorias')->middleware('can:viewAny,'.Categoria::class);
     Route::livewire('/cuentas', Cuentas::class)->name('cuentas')->middleware('can:viewAny,'.Cuenta::class);
     Route::livewire('/contratos', ListaContratos::class)->name('contratos')->middleware('can:viewAny,'.Contrato::class);
+    Route::livewire('/contratos/{contrato}', DetalleContrato::class)->name('contratos.ver')->middleware('can:view,contrato');
     Route::livewire('/facturas', ListaFacturas::class)->name('facturas')->middleware('can:viewAny,'.Factura::class);
     Route::livewire('/facturas/crear', FormularioFactura::class)->name('facturas.crear')->middleware('can:create,'.Factura::class);
     Route::livewire('/facturas/{factura}', DetalleFactura::class)->name('facturas.ver')->middleware('can:view,factura');

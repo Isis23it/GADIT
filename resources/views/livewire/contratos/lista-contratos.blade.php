@@ -80,7 +80,7 @@
                             <td class="px-4 py-3 text-gray-700">{{ $c->cliente_nombre }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $c->tipo->label() }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-gray-700">{{ $c->numero_pedido ?? '—' }}</td>
-                            <td class="px-4 py-3 text-gray-700">{{ $c->concepto }}</td>
+                            <td class="px-4 py-3 text-gray-700"><a href="{{ route('contratos.ver', $c->contrato_id) }}" class="text-blue-700 underline">{{ $c->concepto }}</a></td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-900">{{ \App\Support\Formato::moneda($c->contratado) }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-900">{{ \App\Support\Formato::moneda($c->ajustes) }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-900">{{ \App\Support\Formato::moneda($c->neto) }}</td>
@@ -111,7 +111,7 @@
             @foreach ($contratos as $c)
                 <li wire:key="tarjeta-{{ $c->contrato_id }}" class="rounded-xl border border-gray-200 bg-white px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
-                        <p class="min-w-0 flex-1 font-semibold text-gray-900">{{ $c->proyecto_nombre }} <span class="font-normal text-gray-700">· {{ $c->concepto }}</span></p>
+                        <p class="min-w-0 flex-1 font-semibold text-gray-900">{{ $c->proyecto_nombre }} <span class="font-normal text-gray-700">· <a href="{{ route('contratos.ver', $c->contrato_id) }}" class="inline-flex min-h-11 items-center text-blue-700 underline">{{ $c->concepto }}</a></span></p>
                         <x-insignia :color="match ($c->estatus) { 'vigente' => 'verde', 'terminado' => 'azul', default => 'gris' }">{{ \App\Enums\EstatusContrato::from($c->estatus)->label() }}</x-insignia>
                     </div>
                     <p class="text-sm text-gray-700">{{ $c->cliente_nombre }} · {{ $c->tipo->label() }}@if ($c->numero_pedido) · Pedido {{ $c->numero_pedido }}@endif</p>
