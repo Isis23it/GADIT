@@ -15,6 +15,9 @@
             @if ($puedeEditar)
                 <a href="{{ route('facturas.editar', $factura->id) }}" class="inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-4 text-sm font-medium text-gray-900 hover:bg-gray-50">Editar</a>
             @endif
+            @if ($puedeCobrar)
+                <a href="{{ route('cobros', ['factura' => $factura->id]) }}" class="inline-flex min-h-11 items-center justify-center rounded-md bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">Cobrar</a>
+            @endif
             @if ($puedeCancelar)
                 <button type="button" wire:click="confirmarCancelacion" class="min-h-11 rounded-md border border-red-300 bg-white px-4 text-sm font-medium text-red-700 hover:bg-red-50">Cancelar</button>
             @endif
