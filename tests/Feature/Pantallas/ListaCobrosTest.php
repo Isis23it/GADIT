@@ -113,9 +113,9 @@ it('RF-43: el pie suma importe, IVA y total de lo filtrado', function () {
     Livewire::actingAs(usuarioDeCobros())->test(ListaCobros::class)
         ->set('filtros.desde', '2025-05-01')
         ->set('filtros.hasta', '2025-05-31')
-        ->assertSeeInOrder(['data-suma="importe"', '$3,000.75'], false)
-        ->assertSeeInOrder(['data-suma="iva"', '$480.12'], false)
-        ->assertSeeInOrder(['data-suma="total"', '$3,480.87'], false);
+        ->assertSeeHtml('data-suma="importe">$3,000.75')
+        ->assertSeeHtml('data-suma="iva">$480.12')
+        ->assertSeeHtml('data-suma="total">$3,480.87');
 });
 
 it('RF-43: filtra por fechas, cuenta, cliente y forma de pago', function () {
