@@ -110,12 +110,14 @@ it('RF-43: el pie suma importe, IVA y total de lo filtrado', function () {
     Cobro::factory()->conImporte('2000.25', '320.04')->create(['factura_id' => $factura->id, 'fecha' => '2025-05-20']);
     Cobro::factory()->conImporte('999.00', '159.84')->create(['factura_id' => $factura->id, 'fecha' => '2025-07-01']);
 
-    Livewire::actingAs(usuarioDeCobros())->test(ListaCobros::class)
+    $c = Livewire::actingAs(usuarioDeCobros())->test(ListaCobros::class)
         ->set('filtros.desde', '2025-05-01')
-        ->set('filtros.hasta', '2025-05-31')
-        ->assertSeeHtml('data-suma="importe">$3,000.75')
-        ->assertSeeHtml('data-suma="iva">$480.12')
-        ->assertSeeHtml('data-suma="total">$3,480.87');
+        ->set('filtros.hasta', '2025-05-31');
+
+    expect($c->html())
+        ->toContain('data-suma="importe">$3,000.75')
+        ->toContain('data-suma="iva">$480.12')
+        ->toContain('data-suma="total">$3,480.87');
 });
 
 it('RF-43: filtra por fechas, cuenta, cliente y forma de pago', function () {

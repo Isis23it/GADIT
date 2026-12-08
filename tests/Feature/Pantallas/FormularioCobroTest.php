@@ -57,11 +57,11 @@ it('RF-43: consulta no puede abrir el formulario ni guardar aunque llame los mé
     $factura = Factura::factory()->create();
     $cobro = Cobro::factory()->create(['factura_id' => $factura->id]);
 
-    $c = Livewire::actingAs(usuarioDeFormularioCobro(RolUsuario::Consulta))->test(ListaCobros::class);
+    $consulta = usuarioDeFormularioCobro(RolUsuario::Consulta);
 
-    $c->call('abrir')->assertForbidden();
-    $c->call('abrir', $cobro->id)->assertForbidden();
-    $c->call('guardar')->assertForbidden();
+    Livewire::actingAs($consulta)->test(ListaCobros::class)->call('abrir')->assertForbidden();
+    Livewire::actingAs($consulta)->test(ListaCobros::class)->call('abrir', $cobro->id)->assertForbidden();
+    Livewire::actingAs($consulta)->test(ListaCobros::class)->call('guardar')->assertForbidden();
 });
 
 // ── Alta ─────────────────────────────────────────────────────────────────────

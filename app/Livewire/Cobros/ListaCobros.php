@@ -16,15 +16,18 @@ use App\Models\Vistas\FacturaResumen;
 use App\Support\Dinero;
 use App\Support\Formato;
 use Brick\Math\Exception\MathException;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use OverflowException;
 
 /**
  * Listado de cobros (RF-43): fecha, folio, cliente, cuenta, importe, IVA, total, forma de pago, referencia y
@@ -44,7 +47,6 @@ class ListaCobros extends Component
         'importe' => 'cobros.importe',
         'total' => 'total',
     ];
-
 
     /** Factura a la que se quiere cobrar, desde el enlace «Cobrar» de facturas. */
     #[Url(as: 'factura', except: '')]
@@ -125,12 +127,12 @@ class ListaCobros extends Component
         ];
     }
 
-    private function reglaDeNumero(string $mensaje): \Closure
+    private function reglaDeNumero(string $mensaje): Closure
     {
-        return function (string $atributo, mixed $valor, \Closure $falla) use ($mensaje): void {
+        return function (string $atributo, mixed $valor, Closure $falla) use ($mensaje): void {
             try {
                 Dinero::of($valor);
-            } catch (MathException|\OverflowException|\InvalidArgumentException) {
+            } catch (MathException|OverflowException|InvalidArgumentException) {
                 $falla($mensaje);
             }
         };
@@ -194,6 +196,10 @@ class ListaCobros extends Component
     /** Al elegir otra factura se propone el saldo pendiente sin IVA y su IVA (RN-05, RN-06). */
     public function updatedFacturaId(): void
     {
+        if ($this->cobroId !== null) {
+            return; // un cobro nunca se mueve a otra factura
+        }
+
         $this->facturaId = $this->facturaId === '' ? null : $this->facturaId;
         $this->errorRegla = null;
 
@@ -225,7 +231,7 @@ class ListaCobros extends Component
 
         try {
             $importe = Dinero::of($this->importe)->round();
-        } catch (MathException|\OverflowException|\InvalidArgumentException) {
+        } catch (MathException|OverflowException|InvalidArgumentException) {
             $this->iva = '';
 
             return;
@@ -281,7 +287,7 @@ class ListaCobros extends Component
         return $valor === '' ? null : $valor;
     }
 
-    private function accion(): \Closure
+    private function accion(): Closure
     {
         return function (array $datos): void {
             $atributos = [
