@@ -29,6 +29,7 @@ use Livewire\Component;
  * @property-read string $saldoTotal
  * @property-read Collection<int, \stdClass> $gastosSemana
  * @property-read Collection<int, array{grupo: string, label: string, total: string}> $gastosPorGrupo
+ * @property-read Collection<int, array{mes: string, label: string, facturado: string, cobrado: string}> $facturadoCobradoMensual
  * @property-read Collection<int, \stdClass> $rentabilidad
  * @property-read array<string, int> $alertas
  */
@@ -229,6 +230,45 @@ class Tablero extends Component
             'label' => GrupoCategoria::from($fila->grupo)->label(),
             'total' => (string) $fila->total,
         ]);
+    }
+
+    /**
+     * Facturado (subtotal sin IVA, sin canceladas) y cobrado (importe sin IVA) por mes,
+     * últimos 12 meses incluyendo el actual; los meses sin movimiento salen en 0.00 (RF-60).
+     *
+     * @return Collection<int, array{mes: string, label: string, facturado: string, cobrado: string}>
+     */
+    #[Computed]
+    public function facturadoCobradoMensual(): Collection
+    {
+        $hoy = Carbon::now('America/Mexico_City')->startOfMonth();
+        $desde = $hoy->clone()->subMonths(11);
+
+        $facturado = DB::table('v_facturas')
+            ->where('estatus', '!=', 'cancelada')
+            ->whereBetween('fecha_emision', [$desde->toDateString(), $hoy->clone()->endOfMonth()->toDateString()])
+            ->selectRaw("DATE_FORMAT(fecha_emision, '%Y-%m') AS mes, SUM(subtotal) AS total")
+            ->groupBy('mes')
+            ->pluck('total', 'mes');
+
+        $cobrado = DB::table('cobros')
+            ->whereNull('deleted_at')
+            ->whereBetween('fecha', [$desde->toDateString(), $hoy->clone()->endOfMonth()->toDateString()])
+            ->selectRaw("DATE_FORMAT(fecha, '%Y-%m') AS mes, SUM(importe) AS total")
+            ->groupBy('mes')
+            ->pluck('total', 'mes');
+
+        return collect(range(0, 11))->map(function (int $i) use ($desde, $facturado, $cobrado) {
+            $mes = $desde->clone()->addMonths($i);
+            $clave = $mes->format('Y-m');
+
+            return [
+                'mes' => $clave,
+                'label' => $mes->locale('es')->translatedFormat('M Y'),
+                'facturado' => bcadd((string) ($facturado[$clave] ?? '0'), '0', 2),
+                'cobrado' => bcadd((string) ($cobrado[$clave] ?? '0'), '0', 2),
+            ];
+        });
     }
 
     /**
