@@ -7,6 +7,7 @@ use App\Actions\Facturas\ReactivarFactura;
 use App\Enums\MetodoPago;
 use App\Enums\SituacionFactura;
 use App\Exceptions\ReglaDeNegocioException;
+use App\Livewire\Concerns\ConExportacion;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
 use App\Models\Cobro;
@@ -22,6 +23,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Listado de facturas (RF-42): lee `v_facturas`, así que subtotal, IVA, total, cobrado, saldo y situación
@@ -31,7 +33,7 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Facturas'])]
 class ListaFacturas extends Component
 {
-    use ConListado;
+    use ConExportacion, ConListado;
 
     /** Clave pública de la columna => columna de la vista. */
     private const COLUMNAS = [
@@ -182,6 +184,58 @@ class ListaFacturas extends Component
         }
 
         return $fichas;
+    }
+
+    /** Exporta las facturas con la búsqueda, los filtros y el orden de la pantalla (RF-07). */
+    public function exportar(string $formato): ?StreamedResponse
+    {
+        Gate::authorize('viewAny', Factura::class);
+
+        $clientes = Cliente::query()->pluck('nombre', 'id')->all();
+        $proyectos = Proyecto::query()->pluck('nombre', 'id')->all();
+        $contratos = Contrato::query()->with('proyecto:id,nombre')->get()
+            ->mapWithKeys(fn (Contrato $c) => [$c->id => $c->proyecto->nombre.' · '.$c->concepto.($c->numero_pedido !== null ? ' · '.$c->numero_pedido : '')])
+            ->all();
+
+        $consulta = FacturaResumen::query()
+            ->join('clientes', 'clientes.id', '=', 'v_facturas.cliente_id')
+            ->join('proyectos', 'proyectos.id', '=', 'v_facturas.proyecto_id')
+            ->join('contratos', 'contratos.id', '=', 'v_facturas.contrato_id')
+            ->select([
+                'v_facturas.*',
+                'clientes.nombre as cliente_nombre',
+                'proyectos.nombre as proyecto_nombre',
+                'contratos.concepto as contrato_concepto',
+            ]);
+
+        $this->aplicarBusqueda($consulta, ['v_facturas.folio', 'v_facturas.uuid', 'v_facturas.concepto']);
+        $this->aplicarFiltros($consulta, $clientes, $proyectos, $contratos);
+
+        $clave = $this->columnaDeOrden(self::COLUMNAS, 'emision');
+        $direccion = $this->orden === '' ? 'desc' : ($this->direccion === 'desc' ? 'desc' : 'asc');
+        $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('v_facturas.id', $direccion);
+
+        return $this->descargarListado('facturas', $formato, 'facturas', $consulta, [
+            'Folio', 'UUID', 'Cliente', 'Proyecto', 'Contrato', 'Concepto', 'Tipo', 'Método de pago', 'Emisión',
+            'Vencimiento', 'Subtotal', 'IVA', 'Total', 'Cobrado', 'Saldo', 'Situación',
+        ], fn (FacturaResumen $f) => [
+            $f->folio,
+            $f->uuid,
+            $f->getAttribute('cliente_nombre'),
+            $f->getAttribute('proyecto_nombre'),
+            $f->getAttribute('contrato_concepto'),
+            $f->concepto,
+            $f->tipo->label(),
+            $f->metodo_pago?->value,
+            Formato::fecha($f->fecha_emision),
+            Formato::fecha($f->fecha_vencimiento),
+            (string) $f->subtotal,
+            (string) $f->iva,
+            (string) $f->total,
+            (string) $f->cobrado_total,
+            (string) $f->saldo,
+            $f->situacion->label(),
+        ], [10, 11, 12, 13, 14]);
     }
 
     public function render(): View

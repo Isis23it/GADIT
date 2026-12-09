@@ -4,17 +4,20 @@ namespace App\Livewire\Contratos;
 
 use App\Enums\EstatusContrato;
 use App\Enums\TipoContrato;
+use App\Livewire\Concerns\ConExportacion;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
 use App\Models\Contrato;
 use App\Models\Proyecto;
 use App\Models\Vistas\ContratoResumen;
+use App\Support\Formato;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Listado de contratos (RF-40): lee `v_contratos_resumen`, así que contratado, ajustes, neto, facturado,
@@ -24,7 +27,7 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Contratos'])]
 class ListaContratos extends Component
 {
-    use ConListado;
+    use ConExportacion, ConListado;
 
     /** Clave pública de la columna => columna SQL. */
     private const COLUMNAS = [
@@ -68,6 +71,54 @@ class ListaContratos extends Component
         }
 
         return $fichas;
+    }
+
+    /** Exporta los contratos con la búsqueda, los filtros y el orden de la pantalla (RF-07). */
+    public function exportar(string $formato): ?StreamedResponse
+    {
+        Gate::authorize('viewAny', Contrato::class);
+
+        $clientes = Cliente::query()->pluck('nombre', 'id')->all();
+        $proyectos = Proyecto::query()->pluck('nombre', 'id')->all();
+
+        $consulta = ContratoResumen::query()
+            ->join('contratos', 'contratos.id', '=', 'v_contratos_resumen.contrato_id')
+            ->join('proyectos', 'proyectos.id', '=', 'v_contratos_resumen.proyecto_id')
+            ->join('clientes', 'clientes.id', '=', 'proyectos.cliente_id')
+            ->select([
+                'v_contratos_resumen.*',
+                'contratos.estatus as estatus',
+                'contratos.fecha as fecha',
+                'proyectos.nombre as proyecto_nombre',
+                'clientes.nombre as cliente_nombre',
+            ]);
+
+        $this->aplicarBusqueda($consulta, ['v_contratos_resumen.concepto', 'v_contratos_resumen.numero_pedido', 'proyectos.nombre', 'clientes.nombre']);
+        $this->aplicarFiltros($consulta, $clientes, $proyectos);
+
+        $clave = $this->columnaDeOrden(self::COLUMNAS, 'proyecto');
+        $direccion = $this->direccion === 'desc' ? 'desc' : 'asc';
+        $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('v_contratos_resumen.contrato_id');
+
+        return $this->descargarListado('contratos', $formato, 'contratos', $consulta, [
+            'Proyecto', 'Cliente', 'Concepto', 'Pedido', 'Tipo', 'Estatus', 'Fecha', 'Contratado', 'Ajustes',
+            'Neto', 'Facturado', 'Por facturar', 'Cobrado', 'Por cobrar',
+        ], fn (ContratoResumen $c) => [
+            $c->getAttribute('proyecto_nombre'),
+            $c->getAttribute('cliente_nombre'),
+            $c->concepto,
+            $c->numero_pedido,
+            $c->tipo->label(),
+            EstatusContrato::tryFrom((string) $c->getAttribute('estatus'))?->label() ?? $c->getAttribute('estatus'),
+            Formato::fecha($c->getAttribute('fecha')),
+            (string) $c->contratado,
+            (string) $c->ajustes,
+            (string) $c->neto,
+            (string) $c->facturado,
+            (string) $c->por_facturar,
+            (string) $c->cobrado,
+            (string) $c->por_cobrar,
+        ], [7, 8, 9, 10, 11, 12, 13]);
     }
 
     public function render(): View

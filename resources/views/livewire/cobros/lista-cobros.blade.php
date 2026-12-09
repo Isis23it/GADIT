@@ -1,9 +1,14 @@
 <div>
-    @if ($puedeCrear)
-        <div class="mb-3 flex justify-end">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <x-listado.exportar />
+        @if ($puedeCrear)
             <x-boton-accion wire:click="abrir">Nuevo cobro</x-boton-accion>
-        </div>
-    @endif
+        @endif
+    </div>
+
+    @error('exportar')
+        <p class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $message }}</p>
+    @enderror
 
     <x-listado.barra etiqueta="Buscar por folio, referencia o UUID del complemento" :tamanos="$this->tamanosPagina()"
                      :ordenes="['fecha' => 'Fecha', 'folio' => 'Folio', 'importe' => 'Importe', 'total' => 'Total']"
