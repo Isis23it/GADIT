@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Importacion\ImportarGastos;
+use App\Actions\Importacion\LeerHojasExcel;
 use App\Models\Gasto;
 use Database\Seeders\CatalogosBaseSeeder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -18,11 +19,13 @@ function crearExcelConGastos(string $ruta, array $gaditRows = [], array $gadit2R
     $gadit->setTitle('GADIT');
     setHeadersGastos($gadit);
     setRowsGastos($gadit, $gaditRows);
+    setTotalGastos($gadit, $gaditRows);
 
     $gadit2 = $s->createSheet();
     $gadit2->setTitle('GADIT 2');
     setHeadersGastos($gadit2);
     setRowsGastos($gadit2, $gadit2Rows);
+    setTotalGastos($gadit2, $gadit2Rows);
 
     $c = $s->createSheet();
     $c->setTitle('CONCENTRADO');
@@ -36,6 +39,24 @@ function setHeadersGastos(Worksheet $ws): void
     foreach (['No', 'FECHA', 'SEM', 'IMPORTE C/IVA', 'CONCEPTO', 'CATEGORIA', 'RESPONSABLE', 'OBSERVACIONES'] as $col => $h) {
         $ws->setCellValue([$col + 1, 2], $h);
     }
+}
+
+/**
+ * Agrega la fila TOTAL con la suma de los importes numéricos (col D).
+ * Si alguna fila del array ya contiene 'TOTAL' en col B, no se agrega otra.
+ */
+function setTotalGastos(Worksheet $ws, array $rows): void
+{
+    foreach ($rows as $cols) {
+        if (isset($cols[1]) && is_string($cols[1]) && strtoupper(trim($cols[1])) === 'TOTAL') {
+            return;
+        }
+    }
+
+    $nextRow = 3 + count($rows);
+    $sum = (float) array_sum(array_filter(array_column($rows, 3), 'is_numeric'));
+    $ws->setCellValue([2, $nextRow], 'TOTAL');
+    $ws->setCellValue([4, $nextRow], $sum);
 }
 
 /** @param array<int, mixed> $cols  col 0=No, 1=FECHA (DateTime=celda fecha / string=texto), 2=SEM, 3=IMPORTE, 4=CONCEPTO, 5=CATEGORIA, 6=RESPONSABLE, 7=OBS */
@@ -115,17 +136,18 @@ it('IMP-05: encabezado incorrecto falla sin importar nada', function () {
 
 // ── IMP-07 ────────────────────────────────────────────────────────────────────
 
-it('IMP-07: fila sin importe con otros datos se reporta y no se importa', function () {
+it('IMP-07: fila sin importe con otros datos se informa pero no bloquea la importación', function () {
     $this->seed(CatalogosBaseSeeder::class);
     $ruta = tmpXlsx();
 
     crearExcelConGastos($ruta, [
-        [1, new DateTime('2024-03-15'), null, 1500.00, 'Normal',          'COMBUSTIBLE', 'BAJIO', null],
-        [2, new DateTime('2024-03-16'), null, 0,       'Sin importe pero con concepto', 'FERRETERIA', 'BAJIO', null],
+        [1, new DateTime('2024-03-15'), null, 1500.00, 'Normal',                       'COMBUSTIBLE', 'BAJIO', null],
+        [2, new DateTime('2024-03-16'), null, 0,       'Sin importe pero con concepto', 'FERRETERIA',  'BAJIO', null],
     ]);
 
-    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(1);
-    expect(Gasto::count())->toBe(0); // IMP-03: todo o nada
+    // La fila sin importe no es un error bloqueante: la válida se importa.
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(1);
 
     @unlink($ruta);
 });
@@ -404,6 +426,55 @@ it('IMP-11: UTILIDAD sin prefijo de socio queda con beneficiario_id nulo', funct
 
     $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
     expect(Gasto::first()->beneficiario_id)->toBeNull();
+
+    @unlink($ruta);
+});
+
+it('IMP-13: segunda corrida omite partida borrada lógicamente', function () {
+    $this->seed(CatalogosBaseSeeder::class);
+    $ruta = tmpXlsx();
+
+    crearExcelConGastos($ruta, [
+        [1, new DateTime('2024-03-15'), null, 500.00, 'Primera', 'COMBUSTIBLE', 'BAJIO', null],
+    ]);
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::count())->toBe(1);
+
+    Gasto::first()->delete();
+    expect(Gasto::withTrashed()->count())->toBe(1);
+    expect(Gasto::count())->toBe(0);
+
+    // Segunda corrida: la partida está borrada lógicamente, IMP-13 no la restaura
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+    expect(Gasto::withTrashed()->count())->toBe(1);
+    expect(Gasto::count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+it('IMP-19: TOTAL en celda con fórmula: LeerHojasExcel evalúa la fórmula', function () {
+    $ruta = tmpXlsx();
+
+    $s = new Spreadsheet;
+    $gadit = $s->getActiveSheet();
+    $gadit->setTitle('GADIT');
+    setHeadersGastos($gadit);
+    $gadit->setCellValue([4, 3], 500.00);
+    $gadit->setCellValue([4, 4], 300.00);
+    $gadit->setCellValue([2, 5], 'TOTAL');
+    $gadit->setCellValue([4, 5], '=D3+D4');
+    $s->createSheet()->setTitle('GADIT 2');
+    $c = $s->createSheet();
+    $c->setTitle('CONCENTRADO');
+    anclarConcentrado($c);
+    IOFactory::createWriter($s, 'Xlsx')->save($ruta);
+
+    $hojas = (new LeerHojasExcel)->leer($ruta);
+    // índice 4 = fila 5 (0-based); columna 3 = D
+    $fila = $hojas['gadit'][4];
+    expect(is_numeric($fila[3]))->toBeTrue('=D3+D4 debe evaluarse como número');
+    expect((float) $fila[3])->toBe(800.0);
 
     @unlink($ruta);
 });

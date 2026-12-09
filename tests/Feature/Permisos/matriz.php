@@ -3,6 +3,7 @@
 use App\Enums\RolUsuario;
 use App\Models\Categoria;
 use App\Models\Cliente;
+use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\ContratoAjuste;
 use App\Models\Cuenta;
@@ -54,9 +55,9 @@ return [
     ['modulo' => 'facturas', 'rol' => RolUsuario::Consulta, 'modelo' => Factura::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Cobros ───────────────────────────────────────────────────────────────
-    ['modulo' => 'cobros', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'cobros', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'cobros', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'cobros', 'rol' => RolUsuario::Admin,    'modelo' => Cobro::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'cobros', 'rol' => RolUsuario::Captura,  'modelo' => Cobro::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update'], 'no_puede' => ['delete', 'restore']],
+    ['modulo' => 'cobros', 'rol' => RolUsuario::Consulta, 'modelo' => Cobro::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Gastos ───────────────────────────────────────────────────────────────
     ['modulo' => 'gastos', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],

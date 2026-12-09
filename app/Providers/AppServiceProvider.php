@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Adjunto;
 use App\Models\Categoria;
 use App\Models\Cliente;
+use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\ContratoAjuste;
 use App\Models\Cuenta;
@@ -16,6 +17,7 @@ use App\Models\Usuario;
 use App\Policies\AdjuntoPolicy;
 use App\Policies\CategoriaPolicy;
 use App\Policies\ClientePolicy;
+use App\Policies\CobroPolicy;
 use App\Policies\ContratoAjustePolicy;
 use App\Policies\ContratoPolicy;
 use App\Policies\CuentaPolicy;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'gasto' => Gasto::class,
             'factura' => Factura::class,
+            'contrato' => Contrato::class,
         ]);
 
         Gate::policy(Usuario::class, UsuarioPolicy::class);
@@ -56,5 +59,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Contrato::class, ContratoPolicy::class);
         Gate::policy(ContratoAjuste::class, ContratoAjustePolicy::class);
         Gate::policy(Factura::class, FacturaPolicy::class);
+        Gate::policy(Cobro::class, CobroPolicy::class);
     }
 }

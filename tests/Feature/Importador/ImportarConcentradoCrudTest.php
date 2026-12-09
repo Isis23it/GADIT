@@ -27,6 +27,15 @@ function crearConcentrado(
     array $facturaRows = [],
     array $cobroRows = []
 ): void {
+    // Los bloques van en filas fijas y las celdas de control de IMP-19 (C6, C21, C42, F59) no deben
+    // caer dentro de ningún bloque: un bloque termina en la primera fila con su columna de corte vacía.
+    //   contratos: ancla fila 1, datos desde la 2, C6 es el control   → máximo 3 (el terminador queda en la fila 5)
+    //   facturas:  ancla fila 10, datos desde la 11, C21 es el control → máximo 10
+    //   cobros:    ancla fila 30, datos desde la 31, C42 es el control → máximo 10
+    throw_if(count($contrataRows) > 3, InvalidArgumentException::class, 'crearConcentrado admite hasta 3 contratos');
+    throw_if(count($facturaRows) > 10, InvalidArgumentException::class, 'crearConcentrado admite hasta 10 facturas');
+    throw_if(count($cobroRows) > 10, InvalidArgumentException::class, 'crearConcentrado admite hasta 10 cobros');
+
     $spreadsheet = new Spreadsheet;
 
     // Sheet 0: GADIT (minimal — empty)
@@ -51,7 +60,9 @@ function crearConcentrado(
         $row++;
     }
 
-    $row++; // empty terminator row
+    // Los bloques van en filas fijas (como en el Excel real) para que las celdas de control de
+    // IMP-19 (C6, C21, C42, F59) nunca caigan dentro de un bloque.
+    $row = 10;
 
     // ── Facturas block ────────────────────────────────────────────────────────
     $sheet->setCellValue([3, $row], 'CLIENTE'); // anchor C
@@ -72,7 +83,7 @@ function crearConcentrado(
         $row++;
     }
 
-    $row++; // empty terminator row (col D empty)
+    $row = 30;
 
     // ── Cobros block ──────────────────────────────────────────────────────────
     $sheet->setCellValue([3, $row], 'FECHA'); // anchor C
@@ -86,6 +97,12 @@ function crearConcentrado(
         $sheet->setCellValue([6, $row], $iva);
         $row++;
     }
+
+    // ── Celdas de control de IMP-19: coinciden con las sumas de lo que se escribió ──────────
+    $sheet->setCellValue('C6', round(array_sum(array_column($contrataRows, 1)), 2));
+    $sheet->setCellValue('C21', round(array_sum(array_map(fn ($f) => $f[5] - $f[6], $facturaRows)), 2));
+    $sheet->setCellValue('C42', round(array_sum(array_column($cobroRows, 2)), 2));
+    $sheet->setCellValue('F59', round(array_sum(array_column($cobroRows, 3)), 2));
 
     IOFactory::createWriter($spreadsheet, 'Xlsx')->save($ruta);
 }

@@ -41,9 +41,42 @@ class ImportarConcentrado extends Action
 
     private int $importadosCobros = 0;
 
+    // IMP-19 / informe
+    private string $sumaContratos = '0.00';
+
+    private string $sumaSubtotales = '0.00';
+
+    private string $sumaCobros = '0.00';
+
+    private string $sumaIva = '0.00';
+
+    private int $clientesCreados = 0;
+
+    private int $proyectosCreados = 0;
+
+    /** @var list<array{nombre: string, esperado: string, obtenido: string, ok: bool}> */
+    private array $autocomprobaciones = [];
+
     /**
      * @param  list<list<mixed>>  $filas
-     * @return array{errores: list<string>, advertencias: list<string>, importados: int, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
+     * @return array{
+     *   errores: list<string>,
+     *   advertencias: list<string>,
+     *   importados: int,
+     *   importados_contratos: int,
+     *   importados_facturas: int,
+     *   importados_cobros: int,
+     *   sin_mapear: array<never>,
+     *   total_excel: null,
+     *   ya_existentes: int,
+     *   clientes_creados: int,
+     *   proyectos_creados: int,
+     *   suma_contratos: string,
+     *   suma_subtotales: string,
+     *   suma_cobros: string,
+     *   iva_cobrado: string,
+     *   autocomprobaciones: list<array{nombre: string, esperado: string, obtenido: string, ok: bool}>,
+     * }
      */
     public function handle(array $filas): array
     {
@@ -55,6 +88,13 @@ class ImportarConcentrado extends Action
         $this->importadosContratos = 0;
         $this->importadosFacturas = 0;
         $this->importadosCobros = 0;
+        $this->sumaContratos = '0.00';
+        $this->sumaSubtotales = '0.00';
+        $this->sumaCobros = '0.00';
+        $this->sumaIva = '0.00';
+        $this->clientesCreados = 0;
+        $this->proyectosCreados = 0;
+        $this->autocomprobaciones = [];
 
         // IMP-14: skip if any of the three tables already have rows (active or deleted)
         if (Contrato::count() > 0 || Factura::count() > 0 || Cobro::withTrashed()->count() > 0) {
@@ -62,6 +102,12 @@ class ImportarConcentrado extends Action
 
             return $this->resultado();
         }
+
+        // IMP-19: leer totales fijos del Excel (C6=índice[5][2], C21=[20][2], C42=[41][2], F59=[58][5])
+        $totalContratosCelda = $this->leerCeldaNumerica($filas, 5, 2);
+        $totalSubtotalesCelda = $this->leerCeldaNumerica($filas, 20, 2);
+        $totalCobrosCelda = $this->leerCeldaNumerica($filas, 41, 2);
+        $totalIvaCelda = $this->leerCeldaNumerica($filas, 58, 5);
 
         // IMP-15: locate blocks by anchor; missing anchor = error per block.
         $bloqueContratos = $this->localizarBloque($filas, 'No PEDIDO', null);
@@ -85,6 +131,12 @@ class ImportarConcentrado extends Action
         $this->importarContratos($bloqueContratos);
         $this->importarFacturas($bloqueFacturas);
         $this->importarCobros($bloqueCobros);
+
+        // IMP-19: validar sumas vs celdas de control del Excel
+        $this->autocomprobar('Contratos CONCENTRADO (IMP-19)', $totalContratosCelda, $this->sumaContratos, '0');
+        $this->autocomprobar('Subtotales facturas CONCENTRADO (IMP-19)', $totalSubtotalesCelda, $this->sumaSubtotales, '0');
+        $this->autocomprobar('Cobros CONCENTRADO (IMP-19)', $totalCobrosCelda, $this->sumaCobros, '0');
+        $this->autocomprobar('IVA cobrado CONCENTRADO (IMP-19)', $totalIvaCelda, $this->sumaIva, '0.01');
 
         return $this->resultado();
     }
@@ -116,6 +168,9 @@ class ImportarConcentrado extends Action
                     ['activo' => true]
                 )
             );
+            if ($cliente->wasRecentlyCreated) {
+                $this->clientesCreados++;
+            }
 
             $proyecto = Proyecto::withoutEvents(
                 fn () => Proyecto::firstOrCreate(
@@ -123,6 +178,9 @@ class ImportarConcentrado extends Action
                     ['estatus' => EstatusProyecto::EnProceso]
                 )
             );
+            if ($proyecto->wasRecentlyCreated) {
+                $this->proyectosCreados++;
+            }
 
             try {
                 $importe = $this->parsearImporte($cols[3] ?? null);
@@ -158,6 +216,8 @@ class ImportarConcentrado extends Action
 
             $this->contratos[$clave] = $contrato;
             $this->importadosContratos++;
+            $this->sumaContratos = (string) BigDecimal::of($this->sumaContratos)
+                ->plus($importe)->toScale(2);
         }
     }
 
@@ -265,6 +325,11 @@ class ImportarConcentrado extends Action
 
             $this->facturas[$folio] = $factura;
             $this->importadosFacturas++;
+
+            // Acumular subtotal para IMP-19
+            $subtotal = $importeBD->minus($retencionImporte);
+            $this->sumaSubtotales = (string) BigDecimal::of($this->sumaSubtotales)
+                ->plus($subtotal)->toScale(2);
         }
     }
 
@@ -301,7 +366,6 @@ class ImportarConcentrado extends Action
             $iva = (string) BigDecimal::of(sprintf('%.6F', (float) $ivaRaw))->toScale(2, RoundingMode::HalfUp);
 
             // RN-05: acumulado de cobros no debe superar el subtotal de la factura.
-            // Subtotal = importe − ROUND(importe × pct / 100, 2), igual que v_facturas.
             $facturaId = $factura->id;
             $acumulado = isset($this->sumaCobrosPorFactura[$facturaId])
                 ? BigDecimal::of($this->sumaCobrosPorFactura[$facturaId])
@@ -329,6 +393,8 @@ class ImportarConcentrado extends Action
 
             $this->sumaCobrosPorFactura[$facturaId] = (string) $nuevoAcumulado;
             $this->importadosCobros++;
+            $this->sumaCobros = (string) BigDecimal::of($this->sumaCobros)->plus($importe)->toScale(2);
+            $this->sumaIva = (string) BigDecimal::of($this->sumaIva)->plus($iva)->toScale(2);
         }
     }
 
@@ -450,7 +516,49 @@ class ImportarConcentrado extends Action
     }
 
     /**
-     * @return array{errores: list<string>, advertencias: list<string>, importados: int, sin_mapear: array<never>, total_excel: null, ya_existentes: int}
+     * Lee una celda en posición 0-indexed [fila][col]; retorna null si no es numérica.
+     *
+     * @param  list<list<mixed>>  $filas
+     */
+    private function leerCeldaNumerica(array $filas, int $fila, int $col): ?string
+    {
+        $val = $filas[$fila][$col] ?? null;
+        if ($val === null || ! is_numeric($val)) {
+            return null;
+        }
+
+        return (string) BigDecimal::of(sprintf('%.6F', (float) $val))->toScale(2, RoundingMode::HalfUp);
+    }
+
+    /**
+     * IMP-19: comprueba suma vs celda de control. Registra resultado y agrega error si falla.
+     * Si $esperado es null la celda no estaba en el Excel; se omite la comprobación.
+     */
+    private function autocomprobar(string $nombre, ?string $esperado, string $obtenido, string $tolerancia): void
+    {
+        if ($esperado === null) {
+            $this->errores[] = "CONCENTRADO IMP-19 — {$nombre}: celda de control no encontrada en el Excel.";
+
+            return;
+        }
+
+        $ok = BigDecimal::of($obtenido)->minus(BigDecimal::of($esperado))->abs()
+            ->isLessThanOrEqualTo(BigDecimal::of($tolerancia));
+
+        $this->autocomprobaciones[] = [
+            'nombre' => $nombre,
+            'esperado' => $esperado,
+            'obtenido' => $obtenido,
+            'ok' => $ok,
+        ];
+
+        if (! $ok) {
+            $this->errores[] = "CONCENTRADO IMP-19 — {$nombre}: esperado {$esperado}, obtenido {$obtenido}.";
+        }
+    }
+
+    /**
+     * @return array{errores: list<string>, advertencias: list<string>, importados: int, importados_contratos: int, importados_facturas: int, importados_cobros: int, sin_mapear: array<never>, total_excel: null, ya_existentes: int, clientes_creados: int, proyectos_creados: int, suma_contratos: string, suma_subtotales: string, suma_cobros: string, iva_cobrado: string, autocomprobaciones: list<array{nombre: string, esperado: string, obtenido: string, ok: bool}>}
      */
     private function resultado(): array
     {
@@ -458,9 +566,19 @@ class ImportarConcentrado extends Action
             'errores' => $this->errores,
             'advertencias' => $this->advertencias,
             'importados' => $this->importadosContratos + $this->importadosFacturas + $this->importadosCobros,
+            'importados_contratos' => $this->importadosContratos,
+            'importados_facturas' => $this->importadosFacturas,
+            'importados_cobros' => $this->importadosCobros,
             'sin_mapear' => [],
             'total_excel' => null,
             'ya_existentes' => 0,
+            'clientes_creados' => $this->clientesCreados,
+            'proyectos_creados' => $this->proyectosCreados,
+            'suma_contratos' => $this->sumaContratos,
+            'suma_subtotales' => $this->sumaSubtotales,
+            'suma_cobros' => $this->sumaCobros,
+            'iva_cobrado' => $this->sumaIva,
+            'autocomprobaciones' => $this->autocomprobaciones,
         ];
     }
 }

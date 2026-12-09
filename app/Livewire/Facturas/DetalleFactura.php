@@ -111,6 +111,7 @@ class DetalleFactura extends Component
                 && $resumen->fecha_vencimiento !== null
                 && $resumen->fecha_vencimiento->lt(now()->startOfDay()),
             'puedeEditar' => Gate::allows('update', $factura),
+            'puedeCobrar' => Gate::allows('create', Cobro::class) && $factura->estatus->value === 'emitida' && Dinero::of((string) $resumen->saldo)->isGreaterThan(Dinero::of('0.01')),
             'puedeCancelar' => Gate::allows('delete', $factura) && $factura->estatus->value === 'emitida',
         ]);
     }
