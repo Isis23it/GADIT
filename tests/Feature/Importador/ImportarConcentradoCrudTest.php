@@ -51,7 +51,9 @@ function crearConcentrado(
         $row++;
     }
 
-    $row++; // empty terminator row
+    // Los bloques van en filas fijas (como en el Excel real) para que las celdas de control de
+    // IMP-19 (C6, C21, C42, F59) nunca caigan dentro de un bloque.
+    $row = 10;
 
     // ── Facturas block ────────────────────────────────────────────────────────
     $sheet->setCellValue([3, $row], 'CLIENTE'); // anchor C
@@ -72,7 +74,7 @@ function crearConcentrado(
         $row++;
     }
 
-    $row++; // empty terminator row (col D empty)
+    $row = 30;
 
     // ── Cobros block ──────────────────────────────────────────────────────────
     $sheet->setCellValue([3, $row], 'FECHA'); // anchor C
@@ -86,6 +88,12 @@ function crearConcentrado(
         $sheet->setCellValue([6, $row], $iva);
         $row++;
     }
+
+    // ── Celdas de control de IMP-19: coinciden con las sumas de lo que se escribió ──────────
+    $sheet->setCellValue('C6', round(array_sum(array_column($contrataRows, 1)), 2));
+    $sheet->setCellValue('C21', round(array_sum(array_map(fn ($f) => $f[5] - $f[6], $facturaRows)), 2));
+    $sheet->setCellValue('C42', round(array_sum(array_column($cobroRows, 2)), 2));
+    $sheet->setCellValue('F59', round(array_sum(array_column($cobroRows, 3)), 2));
 
     IOFactory::createWriter($spreadsheet, 'Xlsx')->save($ruta);
 }
