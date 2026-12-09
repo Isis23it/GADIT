@@ -53,8 +53,10 @@ function anclarConcentrado(Worksheet $ws): void
 {
     $ws->setCellValue('C1', 'No PEDIDO');
     $ws->setCellValue('C3', 'CLIENTE');
-    $ws->setCellValue('C5', 'FECHA');
-    $ws->setCellValue('D5', 'FAC');
+    // La ancla de cobros va en la fila 7, no pegada a C6: el bloque de cobros toma todas las filas
+    // siguientes con algo en la columna C, y la celda de control C6 se leería como un cobro sin folio.
+    $ws->setCellValue('C7', 'FECHA');
+    $ws->setCellValue('D7', 'FAC');
     // IMP-19: celdas de control requeridas (vacías aquí porque no hay datos)
     $ws->setCellValue([3, 6], 0);   // C6  — total contratos
     $ws->setCellValue([3, 21], 0);  // C21 — total subtotales facturas
