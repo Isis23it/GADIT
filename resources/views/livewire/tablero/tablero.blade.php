@@ -175,6 +175,42 @@
             <canvas x-ref="canvasGrupos" height="200" aria-label="Gasto por grupo de categoría"></canvas>
         </div>
 
+        {{-- Facturado y cobrado por mes (últimos 12) — estático, todos los roles --}}
+        <div class="rounded-xl border border-gray-200 bg-white p-4 lg:col-span-2"
+             wire:ignore
+             x-data
+             x-init="
+                 const datos = @js($this->facturadoCobradoMensual->toArray());
+                 window._chartFacCob?.destroy();
+                 window._chartFacCob = new Chart($refs.canvasFacCob, {
+                     type: 'bar',
+                     data: {
+                         labels: datos.map(d => d.label),
+                         datasets: [
+                             { label: 'Facturado', data: datos.map(d => parseFloat(d.facturado)), backgroundColor: 'rgba(29, 78, 216, 0.7)', borderRadius: 4 },
+                             { label: 'Cobrado', data: datos.map(d => parseFloat(d.cobrado)), backgroundColor: 'rgba(5, 150, 105, 0.7)', borderRadius: 4 }
+                         ]
+                     },
+                     options: {
+                         responsive: true,
+                         plugins: { legend: { position: 'top' } },
+                         scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString() } } }
+                     }
+                 });
+             ">
+            <p class="mb-3 text-sm font-semibold text-gray-700">Facturado y cobrado por mes</p>
+            <canvas x-ref="canvasFacCob" height="150" aria-label="Facturado y cobrado por mes, últimos 12 meses, sin IVA"></canvas>
+            <table class="sr-only">
+                <caption>Facturado y cobrado por mes, sin IVA</caption>
+                <thead><tr><th scope="col">Mes</th><th scope="col">Facturado</th><th scope="col">Cobrado</th></tr></thead>
+                <tbody>
+                    @foreach ($this->facturadoCobradoMensual as $fila)
+                        <tr><th scope="row">{{ $fila['label'] }}</th><td>{{ $fmt::moneda($fila['facturado']) }}</td><td>{{ $fmt::moneda($fila['cobrado']) }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
         @if ($this->esCompleto())
         {{-- Rentabilidad por proyecto — estático --}}
         <div class="rounded-xl border border-gray-200 bg-white p-4 lg:col-span-2"
