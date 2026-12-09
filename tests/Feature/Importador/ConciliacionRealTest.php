@@ -105,10 +105,13 @@ it('QA-01: simulación no persiste y la importación real reproduce las cifras d
     // IMP-10: 121 partidas llevan nota [resp. original: ...] porque el responsable no es el propio de la cuenta
     expect(Gasto::where('observaciones', 'LIKE', '%[resp. original:%')->count())->toBe(121);
 
-    // IMP-07: 2 filas con datos pero sin importe → errores en el reporte JSON
-    $json = json_decode(Storage::get(Storage::files('importaciones')[0]), true);
-    $erroresSinImporte = collect($json['errores'] ?? [])->filter(fn ($e) => str_contains($e, 'sin importe'));
-    expect($erroresSinImporte)->toHaveCount(2);
+    // IMP-07: 2 filas con datos pero sin importe (GADIT filas 906 y 909) se informan, no bloquean
+    $ultimo = collect(Storage::files('importaciones'))->sort()->last();
+    $json = json_decode((string) Storage::get($ultimo), true);
+    expect($json['errores'])->toBeEmpty();
+    expect($json['gadit']['sin_importe'])->toHaveCount(2);
+    expect($json['gadit']['sin_importe'][0])->toContain('Fila 906');
+    expect($json['gadit']['sin_importe'][1])->toContain('Fila 909');
 })->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
 
 it('QA-02: segunda corrida no duplica partidas ni registros de CONCENTRADO', function () {
