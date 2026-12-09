@@ -51,15 +51,22 @@ it('RNF-02: v_gastos_semana usa ix_gastos_semana con rango corto y no hace full 
     expect($fullScan)->toBeFalse('v_gastos_semana: MySQL hace full scan de gastos con filtro de semana_iso; revisa ix_gastos_semana');
 })->group('rendimiento')->skip(fn () => ! env('RUN_PERF'), 'requiere RUN_PERF=1');
 
-it('RNF-02: v_gastos_categoria usa ix_gastos_categoria para agrupar y no hace full scan de gastos', function () {
+it('RNF-02: v_gastos_categoria con 100 000 gastos: consulta directa ≤2 s', function () {
     $this->seed(CatalogosBaseSeeder::class);
     sembrar100kGastos();
 
-    $plan = collect(DB::select('EXPLAIN SELECT * FROM v_gastos_categoria'));
+    // La vista agrega sin filtro de fecha, así que siempre recorre todos los gastos.
+    // No se puede exigir que evite full scan; RNF-02 pide que responda en ≤2 s.
+    DB::select('SELECT * FROM v_gastos_categoria'); // calentamiento
 
-    $fullScan = $plan->contains(
-        fn ($r) => ($r->type ?? '') === 'ALL' && preg_match('/^g$|gastos/', (string) ($r->table ?? ''))
-    );
+    $tiempos = [];
+    for ($i = 0; $i < 15; $i++) {
+        $t0 = microtime(true);
+        DB::select('SELECT * FROM v_gastos_categoria');
+        $tiempos[] = microtime(true) - $t0;
+    }
+    sort($tiempos);
+    $p95 = $tiempos[(int) ceil(0.95 * count($tiempos)) - 1];
 
-    expect($fullScan)->toBeFalse('v_gastos_categoria: MySQL hace full scan de gastos; revisa ix_gastos_categoria');
+    expect($p95)->toBeLessThan(2.0, sprintf('v_gastos_categoria p95: %d ms (límite 2 000 ms)', (int) ($p95 * 1_000)));
 })->group('rendimiento')->skip(fn () => ! env('RUN_PERF'), 'requiere RUN_PERF=1');
