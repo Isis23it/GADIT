@@ -193,6 +193,7 @@
                      },
                      options: {
                          responsive: true,
+                         aspectRatio: window.innerWidth < 768 ? 1.2 : 2,
                          plugins: { legend: { position: 'top' } },
                          scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString() } } }
                      }
@@ -240,6 +241,7 @@
                      },
                      options: {
                          responsive: true,
+                         aspectRatio: window.innerWidth < 768 ? 1.2 : 2,
                          plugins: { legend: { position: 'top' } },
                          scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString() } } }
                      }
@@ -263,28 +265,28 @@
                 <p class="px-4 py-6 text-sm text-gray-500">Sin contratos registrados.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <table class="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
                         <caption class="sr-only">Lista de contratos</caption>
                         <thead class="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
                             <tr>
-                                <th scope="col" class="px-4 py-2">Concepto</th>
-                                <th scope="col" class="px-4 py-2 text-right">Facturado</th>
-                                <th scope="col" class="px-4 py-2 text-right">Cobrado</th>
-                                <th scope="col" class="px-4 py-2 text-right">Por cobrar</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4">Concepto</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4 text-right">Facturado</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4 text-right">Cobrado</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4 text-right">Por cobrar</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @foreach ($this->contratos as $contrato)
                                 <tr wire:key="contrato-{{ $contrato->contrato_id }}">
-                                    <td class="px-4 py-2 text-gray-900">
+                                    <td class="px-2 py-2 sm:px-4 text-gray-900">
                                         {{ $contrato->concepto }}
                                         @if ($contrato->numero_pedido)
                                             <span class="ml-1 text-xs text-gray-500">{{ $contrato->numero_pedido }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::importe($contrato->facturado) }}</td>
-                                    <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::importe($contrato->cobrado) }}</td>
-                                    <td class="px-4 py-2 text-right font-medium {{ (float)$contrato->por_cobrar > 0 ? 'text-amber-700' : 'text-gray-700' }}">
+                                    <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::importe($contrato->facturado) }}</td>
+                                    <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::importe($contrato->cobrado) }}</td>
+                                    <td class="px-2 py-2 sm:px-4 text-right font-medium {{ (float)$contrato->por_cobrar > 0 ? 'text-amber-700' : 'text-gray-700' }}">
                                         {{ $fmt::importe($contrato->por_cobrar) }}
                                     </td>
                                 </tr>
@@ -304,23 +306,23 @@
                 <p class="px-4 py-6 text-sm text-gray-500">Todas las facturas están cobradas.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <table class="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
                         <caption class="sr-only">Facturas con saldo pendiente</caption>
                         <thead class="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
                             <tr>
-                                <th scope="col" class="px-4 py-2">Folio</th>
-                                <th scope="col" class="px-4 py-2 text-right">Saldo</th>
-                                <th scope="col" class="px-4 py-2">Vencimiento</th>
-                                <th scope="col" class="px-4 py-2">Situación</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4">Folio</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4 text-right">Saldo</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4">Vencimiento</th>
+                                <th scope="col" class="px-2 py-2 sm:px-4">Situación</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @foreach ($this->facturasConSaldo as $factura)
                                 <tr wire:key="factura-{{ $factura->id }}">
-                                    <td class="px-4 py-2 font-medium text-gray-900">{{ $factura->folio }}</td>
-                                    <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::importe($factura->saldo) }}</td>
-                                    <td class="px-4 py-2 text-gray-700">{{ $fmt::fecha($factura->fecha_vencimiento) ?: '—' }}</td>
-                                    <td class="px-4 py-2">
+                                    <td class="px-2 py-2 sm:px-4 font-medium text-gray-900">{{ $factura->folio }}</td>
+                                    <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::importe($factura->saldo) }}</td>
+                                    <td class="px-2 py-2 sm:px-4 text-gray-700">{{ $fmt::fecha($factura->fecha_vencimiento) ?: '—' }}</td>
+                                    <td class="px-2 py-2 sm:px-4">
                                         @php($situacion = $factura->situacion instanceof \App\Enums\SituacionFactura ? $factura->situacion : \App\Enums\SituacionFactura::from((string)$factura->situacion))
                                         <x-insignia :color="$situacion === \App\Enums\SituacionFactura::Vencida ? 'rojo' : 'ambar'">
                                             {{ $situacion->label() }}
@@ -346,28 +348,28 @@
             @if ($this->saldoCuentas->isEmpty())
                 <p class="px-4 py-6 text-sm text-gray-500">Sin cuentas registradas.</p>
             @else
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <table class="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
                     <caption class="sr-only">Saldo por cuenta</caption>
                     <thead class="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
                         <tr>
-                            <th scope="col" class="px-4 py-2">Cuenta</th>
-                            <th scope="col" class="px-4 py-2">Tipo</th>
-                            <th scope="col" class="px-4 py-2 text-right">Saldo</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4">Cuenta</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4">Tipo</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4 text-right">Saldo</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
                         @foreach ($this->saldoCuentas as $cuenta)
                             <tr wire:key="cuenta-{{ $cuenta->cuenta_id }}">
-                                <td class="px-4 py-2 font-medium text-gray-900">{{ $cuenta->nombre }}</td>
-                                <td class="px-4 py-2 text-gray-500">{{ $cuenta->tipo->label() }}</td>
-                                <td class="px-4 py-2 text-right font-medium {{ bccomp((string)$cuenta->saldo, '0', 2) < 0 ? 'text-red-700' : 'text-gray-900' }}">
+                                <td class="px-2 py-2 sm:px-4 font-medium text-gray-900">{{ $cuenta->nombre }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-gray-500">{{ $cuenta->tipo->label() }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-right font-medium {{ bccomp((string)$cuenta->saldo, '0', 2) < 0 ? 'text-red-700' : 'text-gray-900' }}">
                                     {{ $fmt::moneda($cuenta->saldo) }}
                                 </td>
                             </tr>
                         @endforeach
                         <tr class="bg-gray-50">
-                            <td colspan="2" class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Total</td>
-                            <td class="px-4 py-2 text-right font-bold text-gray-900">
+                            <td colspan="2" class="px-2 py-2 sm:px-4 text-xs font-semibold uppercase tracking-wide text-gray-500">Total</td>
+                            <td class="px-2 py-2 sm:px-4 text-right font-bold text-gray-900">
                                 {{ $fmt::moneda($this->saldoTotal) }}
                             </td>
                         </tr>
@@ -384,25 +386,25 @@
             @if ($this->reparto->isEmpty())
                 <p class="px-4 py-6 text-sm text-gray-500">Sin esquema de reparto activo.</p>
             @else
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <table class="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
                     <caption class="sr-only">Reparto de utilidad por socio</caption>
                     <thead class="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
                         <tr>
-                            <th scope="col" class="px-4 py-2">Socio</th>
-                            <th scope="col" class="px-4 py-2 text-right">%</th>
-                            <th scope="col" class="px-4 py-2 text-right">Le corresponde</th>
-                            <th scope="col" class="px-4 py-2 text-right">Entregado</th>
-                            <th scope="col" class="px-4 py-2 text-right">Pendiente</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4">Socio</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4 text-right">%</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4 text-right">Le corresponde</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4 text-right">Entregado</th>
+                            <th scope="col" class="px-2 py-2 sm:px-4 text-right">Pendiente</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
                         @foreach ($this->reparto as $socio)
                             <tr wire:key="socio-{{ $socio->persona_id }}">
-                                <td class="px-4 py-2 font-medium text-gray-900">{{ $socio->socio }}</td>
-                                <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::porcentaje($socio->porcentaje) }}</td>
-                                <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::importe($socio->le_corresponde) }}</td>
-                                <td class="px-4 py-2 text-right text-gray-700">{{ $fmt::importe($socio->ya_entregado) }}</td>
-                                <td class="px-4 py-2 text-right font-medium {{ (float)$socio->pendiente > 0 ? 'text-amber-700' : 'text-gray-700' }}">
+                                <td class="px-2 py-2 sm:px-4 font-medium text-gray-900">{{ $socio->socio }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::porcentaje($socio->porcentaje) }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::importe($socio->le_corresponde) }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-right text-gray-700">{{ $fmt::importe($socio->ya_entregado) }}</td>
+                                <td class="px-2 py-2 sm:px-4 text-right font-medium {{ (float)$socio->pendiente > 0 ? 'text-amber-700' : 'text-gray-700' }}">
                                     {{ $fmt::importe($socio->pendiente) }}
                                 </td>
                             </tr>
