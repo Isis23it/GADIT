@@ -10,6 +10,7 @@ use App\Models\Factura;
 use App\Models\Usuario;
 use App\Support\Exportador;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /** Descarga que dejó el componente, ya decodificada. */
 function contenidoDescargado($prueba): string
@@ -70,7 +71,7 @@ it('RF-07: contratos exporta las cifras sin IVA y respeta la búsqueda', functio
     // El XLSX es un ZIP: basta con comprobar que se generó un archivo válido con el concepto filtrado
     $ruta = tempnam(sys_get_temp_dir(), 'gadit').'.xlsx';
     file_put_contents($ruta, contenidoDescargado($prueba));
-    $hoja = \PhpOffice\PhpSpreadsheet\IOFactory::load($ruta)->getActiveSheet();
+    $hoja = IOFactory::load($ruta)->getActiveSheet();
     unlink($ruta);
 
     expect($hoja->getCell('C2')->getValue())->toBe('Pavimentación norte')

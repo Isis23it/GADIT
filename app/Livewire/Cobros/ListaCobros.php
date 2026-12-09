@@ -6,8 +6,8 @@ use App\Actions\Cobros\CrearCobro;
 use App\Actions\Cobros\EditarCobro;
 use App\Actions\Cobros\EliminarCobro;
 use App\Enums\TipoCuenta;
-use App\Livewire\Concerns\ConFormulario;
 use App\Livewire\Concerns\ConExportacion;
+use App\Livewire\Concerns\ConFormulario;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
 use App\Models\Cobro;
@@ -28,8 +28,8 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use OverflowException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Listado de cobros (RF-43): fecha, folio, cliente, cuenta, importe, IVA, total, forma de pago, referencia y
