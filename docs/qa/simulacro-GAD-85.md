@@ -39,57 +39,11 @@ Todas ✓ sin tolerancia:
 
 ## Observaciones para el dueño
 
-Las siguientes 22 etiquetas de categoría no están en el mapeo de `config/importacion.php`
-y sus **32 partidas** van a la categoría VARIOS con nota `[cat. original: ETIQUETA]` (IMP-09):
+Esta acta es pública (el repositorio lo es), así que el detalle con nombres y desgloses de dinero
+se entrega al dueño por fuera del repositorio, tomado del informe JSON del simulacro.
 
-| Etiqueta | Partidas |
-|---|---|
-| UICEM | 3 |
-| BAJIO | 3 |
-| COMERCIAL | 3 |
-| SANTIAGO | 2 |
-| OVED | 2 |
-| TOÑO | 2 |
-| BONO | 2 |
-| ALEJANDRO CASTELLANOS | 1 |
-| EXTRA | 1 |
-| PEDRO COLIN | 1 |
-| DEUDA COLIN | 1 |
-| DEPOSITO BB | 1 |
-| GAS | 1 |
-| CARBONES | 1 |
-| ALEJANDRA | 1 |
-| CM 201 | 1 |
-| MALU | 1 |
-| GTOS VARIOS | 1 |
-| BOTELLAS | 1 |
-| ALVARO | 1 |
-| GUARDAGANADO | 1 |
-| PRESTAMO | 1 |
-
-Los **17 grupos de partidas idénticas** (misma fecha, importe, concepto y responsable)
-suman 22 partidas de más por $27,315.69 aproximadamente. El dueño decide cuáles borrar
-después de la importación real.
-
-## Desglose por cuenta
-
-| Cuenta | Partidas | Importe |
-|---|---|---|
-| Caja Alejandra | 671 | $4,738,712.23 |
-| Banco del Bajío (GADIT) | 110 | $4,464,548.31 |
-| Caja GPE | 152 | $1,426,047.72 |
-| Alfredo (intermediario) | 31 | $5,458,913.93 |
-
-## Desglose por grupo
-
-| Grupo | Partidas | Importe |
-|---|---|---|
-| obra | 309 | $7,192,149.01 |
-| comisiones | 29 | $2,858,795.73 |
-| reparto_utilidad | 4 | $1,800,000.00 |
-| nomina | 58 | $1,075,337.36 |
-| impuestos | 46 | $923,642.17 |
-| logistica | 357 | $960,391.54 |
-| administracion | 93 | $553,719.65 |
-| otros | 59 | $503,686.73 |
-| financiamiento | 9 | $220,500.00 |
+- **22 etiquetas de categoría** no están en el mapeo de `config/importacion.php`; sus **32 partidas**
+  van a la categoría VARIOS con nota `[cat. original: ETIQUETA]` (IMP-09). El dueño decide si agrega
+  alguna al mapeo antes de la importación real.
+- **17 grupos de partidas idénticas** (misma fecha, importe, concepto y responsable) suman **22 partidas
+  de más**. El dueño decide cuáles borrar después de la importación real.
