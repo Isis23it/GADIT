@@ -4,7 +4,20 @@ namespace App\Models\Vistas;
 
 use App\Enums\TipoContrato;
 
-/** Una fila de `v_contratos_resumen`: contratado, facturado y cobrado por contrato, sin IVA (RF-40, RN-08). */
+/**
+ * Una fila de `v_contratos_resumen`: contratado, facturado y cobrado por contrato, sin IVA (RF-40, RN-08).
+ *
+ * @property string $concepto
+ * @property string|null $numero_pedido
+ * @property TipoContrato $tipo
+ * @property string $contratado
+ * @property string $ajustes
+ * @property string $neto
+ * @property string $facturado
+ * @property string $por_facturar
+ * @property string $cobrado
+ * @property string $por_cobrar
+ */
 class ContratoResumen extends VistaSoloLectura
 {
     protected $table = 'v_contratos_resumen';

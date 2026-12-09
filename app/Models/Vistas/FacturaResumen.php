@@ -12,10 +12,17 @@ use Illuminate\Support\Carbon;
  * Una fila de `v_facturas`: retención, subtotal, IVA, total, cobrado, saldo y situación (RF-42, RN-02, RN-07).
  *
  * @property string $folio
+ * @property string|null $uuid
+ * @property string $concepto
+ * @property TipoFactura $tipo
+ * @property MetodoPago|null $metodo_pago
+ * @property Carbon $fecha_emision
  * @property string $subtotal
  * @property string $iva
+ * @property string $total
  * @property string $cobrado_sin_iva
  * @property string $cobrado_iva
+ * @property string $cobrado_total
  * @property string $saldo
  * @property SituacionFactura $situacion
  * @property Carbon|null $fecha_vencimiento
