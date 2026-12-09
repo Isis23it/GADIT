@@ -3,7 +3,9 @@
 use App\Enums\EstatusRevision;
 use App\Enums\RolUsuario;
 use App\Livewire\Tablero\Tablero;
+use App\Models\Cobro;
 use App\Models\Cuenta;
+use App\Models\Factura;
 use App\Models\Gasto;
 use App\Models\Usuario;
 use App\Support\Formato;
@@ -134,3 +136,30 @@ it('RF-60: las tarjetas se renderizan sin errores con base vacía', function () 
         ->assertSee('Vencido')
         ->assertSee('Gastos del periodo');
 });
+
+// ── facturado y cobrado por mes (GAD-88) ───────────────────────────────────
+
+it('RF-60: facturado y cobrado por mes suma sin IVA, ignora canceladas y cobros borrados, y rellena meses en 0', function () {
+    $this->travelTo(now('America/Mexico_City')->startOfMonth()->addDays(10));
+    $mes = now('America/Mexico_City')->startOfMonth();
+
+    $f = Factura::factory()->conImporte('1000.00')->create(['fecha_emision' => $mes->toDateString()]);
+    Factura::factory()->conImporte('500.00')->cancelada()->create(['fecha_emision' => $mes->toDateString()]);
+    Cobro::factory()->conImporte('400.00', '64.00')->create(['factura_id' => $f->id, 'fecha' => $mes->toDateString()]);
+    Cobro::factory()->conImporte('100.00', '16.00')->create(['factura_id' => $f->id, 'fecha' => $mes->toDateString()])->delete();
+
+    $filas = Livewire::actingAs(Usuario::factory()->admin()->create())->test(Tablero::class)
+        ->get('facturadoCobradoMensual');
+
+    expect($filas)->toHaveCount(12)
+        ->and($filas->last()['mes'])->toBe($mes->format('Y-m'))
+        ->and($filas->last()['facturado'])->toBe('1000.00')
+        ->and($filas->last()['cobrado'])->toBe('400.00')
+        ->and($filas->first()['facturado'])->toBe('0.00');
+});
+
+it('RF-60: la gráfica de facturado y cobrado la ven los tres roles, con tabla accesible', function (RolUsuario $rol) {
+    Livewire::actingAs(Usuario::factory()->create(['rol' => $rol]))->test(Tablero::class)
+        ->assertSee('Facturado y cobrado por mes')
+        ->assertSeeHtml('scope="col">Cobrado</th>');
+})->with([RolUsuario::Admin, RolUsuario::Consulta, RolUsuario::Captura]);
