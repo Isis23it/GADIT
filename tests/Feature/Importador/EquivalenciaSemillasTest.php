@@ -31,11 +31,15 @@ function crearConcentradoCompleto(string $ruta): void
     $sheet = $spreadsheet->createSheet();
     $sheet->setTitle('CONCENTRADO');
 
-    $row = 1;
+    // Celdas de control para IMP-19 (posiciones fijas leídas por autocomprobar).
+    // C6=sumaContratos, C21=sumaSubtotales, C42=sumaCobros, F59=sumaIva.
+    $sheet->setCellValue([3, 6], 17929419.87);
+    $sheet->setCellValue([3, 21], 17089286.07);
+    $sheet->setCellValue([3, 42], 16789286.07);
+    $sheet->setCellValue([6, 59], 2686285.77);
 
-    // ── Contratos ─────────────────────────────────────────────────────────────
-    $sheet->setCellValue([3, $row], 'No PEDIDO');
-    $row++;
+    // ── Contratos (ancla fila 7, datos filas 8-15, terminador fila 16 vacía) ──
+    $sheet->setCellValue([3, 7], 'No PEDIDO');
 
     // La adenda debe ir después de su padre 4506816475
     $contratos = [
@@ -49,17 +53,15 @@ function crearConcentradoCompleto(string $ruta): void
         ['VIAJES',                         300000.00],
     ];
 
+    $row = 8;
     foreach ($contratos as [$clave, $importe]) {
         $sheet->setCellValue([3, $row], $clave);
         $sheet->setCellValue([4, $row], $importe);
         $row++;
     }
 
-    $row++; // separador
-
-    // ── Facturas ──────────────────────────────────────────────────────────────
-    $sheet->setCellValue([3, $row], 'CLIENTE');
-    $row++;
+    // ── Facturas (ancla fila 22, datos filas 23-34, terminador fila 35 vacía) ─
+    $sheet->setCellValue([3, 22], 'CLIENTE');
 
     // IVA = round(importe * 0.16, 2)
     $facturas = [
@@ -77,6 +79,7 @@ function crearConcentradoCompleto(string $ruta): void
         ['IBERDROLA BAJIO',  'A5018', '2025-03-27', '2025-03-28', '4506816475 ADENDA',        5156651.00, 0.0,  825064.16, 'ADENDA PAVIMENTACION CAMINO DE ACCESO'],
     ];
 
+    $row = 23;
     foreach ($facturas as [$cliente, $folio, $fechaEm, $fechaVenc, $claveC, $importe, $ret, $iva, $concepto]) {
         $sheet->setCellValue([3, $row], $cliente);
         $sheet->setCellValue([4, $row], $folio);
@@ -90,12 +93,9 @@ function crearConcentradoCompleto(string $ruta): void
         $row++;
     }
 
-    $row++; // separador
-
-    // ── Cobros ────────────────────────────────────────────────────────────────
-    $sheet->setCellValue([3, $row], 'FECHA');
-    $sheet->setCellValue([4, $row], 'FAC');
-    $row++;
+    // ── Cobros (ancla fila 43, datos filas 44-54, terminador fila 55 vacía) ───
+    $sheet->setCellValue([3, 43], 'FECHA');
+    $sheet->setCellValue([4, 43], 'FAC');
 
     // 11 cobros: todos excepto A5020 (VIAJES sin cobro)
     $cobros = [
@@ -112,6 +112,7 @@ function crearConcentradoCompleto(string $ruta): void
         ['2025-03-28', 'A5018', 5156651.00, 825064.16],
     ];
 
+    $row = 44;
     foreach ($cobros as [$fecha, $folio, $importe, $iva]) {
         $sheet->setCellValue([3, $row], ExcelDate::PHPToExcel(new DateTimeImmutable($fecha)));
         $sheet->setCellValue([4, $row], $folio);
