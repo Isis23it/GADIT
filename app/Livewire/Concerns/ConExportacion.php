@@ -29,14 +29,15 @@ trait ConExportacion
             abort(404);
         }
 
-        if ((clone $consulta)->toBase()->count() > Exportador::LIMITE_FILAS) {
-            $this->addError('exportar', "Hay más de 20,000 {$etiquetaPlural} con estos filtros. Filtra por fechas o por otro criterio y vuelve a exportar.");
+        // La consulta ya trae sus with(): toBase() solo los quita del conteo, no de la exportación
+        if ((clone $consulta)->toBase()->count() > Exportador::limite()) {
+            $this->addError('exportar', 'Hay más de '.number_format(Exportador::limite())." {$etiquetaPlural} con estos filtros. Filtra por fechas o por otro criterio y vuelve a exportar.");
 
             return null;
         }
 
         $filas = [];
-        foreach ($consulta->limit(Exportador::LIMITE_FILAS)->get() as $registro) {
+        foreach ($consulta->limit(Exportador::limite())->get() as $registro) {
             $filas[] = $fila($registro);
         }
 

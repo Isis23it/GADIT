@@ -10,12 +10,6 @@ use App\Support\Exportador;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
-/** Descarga que dejó el componente, ya decodificada. */
-function descargaDe($prueba): string
-{
-    return base64_decode($prueba->effects['download']['content']);
-}
-
 it('RF-07: el archivo se llama gadit_<módulo>_<AAAAMMDD> con la fecha de hoy en México', function () {
     $this->travelTo(now('America/Mexico_City')->setDate(2026, 12, 9)->setTime(10, 0));
 

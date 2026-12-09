@@ -96,6 +96,8 @@ class ListaContratos extends Component
         $this->aplicarBusqueda($consulta, ['v_contratos_resumen.concepto', 'v_contratos_resumen.numero_pedido', 'proyectos.nombre', 'clientes.nombre']);
         $this->aplicarFiltros($consulta, $clientes, $proyectos);
 
+        // A propósito igual que render(): los contratos se listan por proyecto de la A a la Z y solo bajan
+        // si se pide «desc». Los otros listados (fechas) arrancan en descendente cuando no hay columna elegida.
         $clave = $this->columnaDeOrden(self::COLUMNAS, 'proyecto');
         $direccion = $this->direccion === 'desc' ? 'desc' : 'asc';
         $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('v_contratos_resumen.contrato_id');

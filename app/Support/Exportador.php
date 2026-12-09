@@ -18,6 +18,15 @@ final class Exportador
 
     public const FORMATOS = ['csv', 'xlsx'];
 
+    /**
+     * Tope de filas por exportación. Sale de LIMITE_FILAS; la clave de configuración solo existe para que
+     * una prueba pueda bajarlo a unas pocas filas en vez de crear 20,001 registros.
+     */
+    public static function limite(): int
+    {
+        return (int) config('gadit.limite_exportacion', self::LIMITE_FILAS);
+    }
+
     /** gadit_<módulo>_<AAAAMMDD>.<extensión>, con la fecha de hoy en hora de México. */
     public static function nombreArchivo(string $modulo, string $formato): string
     {

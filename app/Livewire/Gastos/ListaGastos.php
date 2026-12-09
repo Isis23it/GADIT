@@ -6,13 +6,13 @@ use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Livewire\Concerns\ConAccionesMasivas;
 use App\Livewire\Concerns\ConBorrado;
+use App\Livewire\Concerns\ConExportacion;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Categoria;
 use App\Models\Cuenta;
 use App\Models\Gasto;
 use App\Models\Proyecto;
 use App\Support\Dinero;
-use App\Support\Exportador;
 use App\Support\Formato;
 use App\Support\SemanaIso;
 use Brick\Math\Exception\MathException;
@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 #[Layout('layouts.app', ['title' => 'Gastos'])]
 class ListaGastos extends Component
 {
-    use ConAccionesMasivas, ConBorrado, ConListado;
+    use ConAccionesMasivas, ConBorrado, ConExportacion, ConListado;
 
     /** Clave pública de la columna => columna de la tabla. */
     private const COLUMNAS = [
@@ -238,10 +238,6 @@ class ListaGastos extends Component
     {
         Gate::authorize('viewAny', Gasto::class);
 
-        if (! in_array($formato, Exportador::FORMATOS, true)) {
-            abort(404);
-        }
-
         $categorias = Categoria::query()->pluck('nombre', 'id')->all();
         $cuentas = Cuenta::query()->pluck('nombre', 'id')->all();
         $proyectos = Proyecto::query()->pluck('nombre', 'id')->all();
@@ -250,40 +246,29 @@ class ListaGastos extends Component
         $this->aplicarBusqueda($consulta, ['gastos.concepto', 'gastos.observaciones']);
         $this->aplicarFiltros($consulta, $categorias, $cuentas, $proyectos);
 
-        if ((clone $consulta)->toBase()->count() > Exportador::LIMITE_FILAS) {
-            $this->addError('exportar', 'Hay más de 20,000 gastos con estos filtros. Filtra por fechas o categoría y vuelve a exportar.');
-
-            return null;
-        }
-
         $clave = $this->columnaDeOrden(self::COLUMNAS, 'fecha');
         $direccion = $this->orden === '' ? 'desc' : ($this->direccion === 'desc' ? 'desc' : 'asc');
         $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('gastos.id', $direccion);
 
-        $filas = [];
-        foreach ($consulta->limit(Exportador::LIMITE_FILAS)->get() as $gasto) {
-            $filas[] = [
-                Formato::fecha($gasto->fecha),
-                SemanaIso::formatear((int) $gasto->semana_iso),
-                $gasto->concepto,
-                (string) $gasto->importe_con_iva,
-                (string) $gasto->iva_incluido,
-                $gasto->categoria?->nombre,
-                $gasto->categoria?->grupo->label(),
-                $gasto->cuenta?->nombre,
-                $gasto->proyecto?->nombre,
-                $gasto->beneficiario?->nombre,
-                $gasto->estatus_revision->label(),
-                $gasto->cfdi_uuid,
-                $gasto->origen === null ? 'Capturado' : 'Importado',
-                $gasto->observaciones,
-            ];
-        }
-
-        return Exportador::descargar('gastos', $formato, [
+        return $this->descargarListado('gastos', $formato, 'gastos', $consulta, [
             'Fecha', 'Semana', 'Concepto', 'Importe con IVA', 'IVA incluido', 'Categoría', 'Grupo',
             'Cuenta', 'Proyecto', 'Beneficiario', 'Revisión', 'UUID CFDI', 'Origen', 'Observaciones',
-        ], $filas, [3, 4]);
+        ], fn (Gasto $gasto) => [
+            Formato::fecha($gasto->fecha),
+            SemanaIso::formatear((int) $gasto->semana_iso),
+            $gasto->concepto,
+            (string) $gasto->importe_con_iva,
+            (string) $gasto->iva_incluido,
+            $gasto->categoria?->nombre,
+            $gasto->categoria?->grupo->label(),
+            $gasto->cuenta?->nombre,
+            $gasto->proyecto?->nombre,
+            $gasto->beneficiario?->nombre,
+            $gasto->estatus_revision->label(),
+            $gasto->cfdi_uuid,
+            $gasto->origen === null ? 'Capturado' : 'Importado',
+            $gasto->observaciones,
+        ], [3, 4]);
     }
 
     public function render(): View
