@@ -1,13 +1,17 @@
 <?php
 
+use App\Enums\RolUsuario;
+use App\Livewire\Tablero\Tablero;
 use App\Models\Categoria;
 use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\Factura;
 use App\Models\Gasto;
+use App\Models\Usuario;
 use Database\Seeders\CatalogosBaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 // Todas las pruebas de este archivo requieren el archivo Excel real.
@@ -174,4 +178,52 @@ it('QA-03: Excel con TOTAL alterado falla con código 1 y no guarda nada', funct
     expect($errores->some(fn ($e) => str_contains($e, 'IMP-19')))->toBeTrue();
 
     @unlink($tmp);
+})->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
+
+it('QA-04: el tablero muestra las cifras de CONCENTRADO al centavo (criterio de éxito 6)', function () {
+    $ruta = (string) env('GADIT_EXCEL_REAL');
+    expect(is_file($ruta))->toBeTrue('GADIT_EXCEL_REAL apunta a un archivo que no existe');
+
+    $this->seed(CatalogosBaseSeeder::class);
+    Storage::fake();
+
+    $this->artisan('gadit:importar-excel', ['archivo' => $ruta])->assertExitCode(0);
+
+    $admin = Usuario::factory()->create(['rol' => RolUsuario::Admin]);
+    $tablero = Livewire::actingAs($admin)->test(Tablero::class);
+
+    // v_resumen_general vía computed resumen —————————————————————————
+    $r = $tablero->get('resumen');
+
+    // Tarjeta «Contratado» = suma de los 8 contratos de CONCENTRADO
+    expect((float) $r->contratado_sin_iva)->toEqualWithDelta(17_929_419.87, 0.005);
+
+    // Tarjeta «Facturado» = suma de subtotales de las 12 facturas
+    expect((float) $r->facturado_sin_iva)->toEqualWithDelta(17_089_286.07, 0.005);
+
+    // Tarjeta «Cobrado (con IVA)» = cobrado_sin_iva + iva_cobrado
+    expect((float) $r->cobrado_sin_iva)->toEqualWithDelta(16_789_286.07, 0.005);
+    expect((float) $r->iva_cobrado)->toEqualWithDelta(2_686_285.77, 0.01); // tolerancia IMP-19
+    $cobradoConIva = bcadd($r->cobrado_sin_iva, $r->iva_cobrado, 2);
+    expect((float) $cobradoConIva)->toEqualWithDelta(19_475_571.84, 0.015);
+
+    // Tarjetas de utilidad
+    expect((float) $r->utilidad_caja)->toEqualWithDelta(3_387_349.65, 0.005);
+    expect((float) $r->utilidad_antes_reparto)->toEqualWithDelta(5_187_349.65, 0.005);
+    expect((float) $r->reparto_pagado)->toEqualWithDelta(1_800_000.00, 0.005);
+
+    // Tabla contratos: 8 registros ————————————————————————————————
+    expect($tablero->get('contratos'))->toHaveCount(8);
+
+    // Tabla «facturas con saldo»: solo A5020 no tiene cobros ———————
+    $foliosConSaldo = $tablero->get('facturasConSaldo')->pluck('folio');
+    expect($foliosConSaldo)->toContain('A5020');
+    expect($foliosConSaldo)->toHaveCount(1);
+
+    // Tabla reparto: esquema 30/25/22.5/22.5 de gadit_semillas.sql ——
+    $reparto = $tablero->get('reparto')->keyBy('socio');
+    expect((float) $reparto['Alejandra']->le_corresponde)->toEqualWithDelta(1_556_204.90, 0.005);
+    expect((float) $reparto['Javier']->le_corresponde)->toEqualWithDelta(1_296_837.41, 0.005);
+    expect((float) $reparto['Álvaro']->le_corresponde)->toEqualWithDelta(1_167_153.67, 0.005);
+    expect((float) $reparto['GPE']->le_corresponde)->toEqualWithDelta(1_167_153.67, 0.005);
 })->skip(fn () => ! env('GADIT_EXCEL_REAL'), 'requiere GADIT_EXCEL_REAL');
