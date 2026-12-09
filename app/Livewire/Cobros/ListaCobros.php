@@ -6,6 +6,7 @@ use App\Actions\Cobros\CrearCobro;
 use App\Actions\Cobros\EditarCobro;
 use App\Actions\Cobros\EliminarCobro;
 use App\Enums\TipoCuenta;
+use App\Livewire\Concerns\ConExportacion;
 use App\Livewire\Concerns\ConFormulario;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Cliente;
@@ -28,6 +29,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use OverflowException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Listado de cobros (RF-43): fecha, folio, cliente, cuenta, importe, IVA, total, forma de pago, referencia y
@@ -38,7 +40,7 @@ use OverflowException;
 #[Layout('layouts.app', ['title' => 'Cobros'])]
 class ListaCobros extends Component
 {
-    use ConFormulario, ConListado;
+    use ConExportacion, ConFormulario, ConListado;
 
     /** Clave pública de la columna => columna SQL. */
     private const COLUMNAS = [
@@ -417,6 +419,54 @@ class ListaCobros extends Component
         $valor = $this->filtros[$clave] ?? null;
 
         return is_numeric($valor) && in_array((int) $valor, $ids, true) ? (int) $valor : null;
+    }
+
+    /** Exporta los cobros con la búsqueda, los filtros y el orden de la pantalla (RF-07). */
+    public function exportar(string $formato): ?StreamedResponse
+    {
+        Gate::authorize('viewAny', Cobro::class);
+
+        $clientes = Cliente::query()->pluck('nombre', 'id')->all();
+        $cuentas = Cuenta::query()->pluck('nombre', 'id')->all();
+
+        $consulta = Cobro::query()
+            ->join('facturas', 'facturas.id', '=', 'cobros.factura_id')
+            ->join('contratos', 'contratos.id', '=', 'facturas.contrato_id')
+            ->join('proyectos', 'proyectos.id', '=', 'contratos.proyecto_id')
+            ->join('clientes', 'clientes.id', '=', 'proyectos.cliente_id')
+            ->join('cuentas', 'cuentas.id', '=', 'cobros.cuenta_id')
+            ->select([
+                'cobros.*',
+                'facturas.folio as factura_folio',
+                'facturas.metodo_pago as factura_metodo',
+                'clientes.nombre as cliente_nombre',
+                'cuentas.nombre as cuenta_nombre',
+                DB::raw('(cobros.importe + cobros.iva) AS total'),
+            ]);
+
+        $this->aplicarBusqueda($consulta, ['facturas.folio', 'cobros.referencia', 'cobros.complemento_uuid']);
+        $this->aplicarFiltros($consulta, $clientes, $cuentas);
+
+        $clave = $this->columnaDeOrden(self::COLUMNAS, 'fecha');
+        $direccion = $this->orden === '' ? 'desc' : ($this->direccion === 'desc' ? 'desc' : 'asc');
+        $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('cobros.id', $direccion);
+
+        return $this->descargarListado('cobros', $formato, 'cobros', $consulta, [
+            'Fecha', 'Folio de factura', 'Cliente', 'Cuenta', 'Importe', 'IVA', 'Total', 'Forma de pago',
+            'Referencia', 'UUID del complemento', 'Complemento',
+        ], fn (Cobro $c) => [
+            Formato::fecha($c->fecha),
+            $c->getAttribute('factura_folio'),
+            $c->getAttribute('cliente_nombre'),
+            $c->getAttribute('cuenta_nombre'),
+            (string) $c->importe,
+            (string) $c->iva,
+            bcadd((string) $c->importe, (string) $c->iva, 2),
+            $c->forma_pago,
+            $c->referencia,
+            $c->complemento_uuid,
+            $c->complemento_uuid ? 'Sí' : ($c->getAttribute('factura_metodo') === 'PPD' ? 'Pendiente' : 'No aplica'),
+        ], [4, 5, 6]);
     }
 
     public function render(): View

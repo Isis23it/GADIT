@@ -1,9 +1,14 @@
 <div>
-    @if ($puedeCrear)
-        <div class="mb-3 flex justify-end">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <x-listado.exportar />
+        @if ($puedeCrear)
             <x-boton-accion :href="route('contratos.crear')">Nuevo contrato</x-boton-accion>
-        </div>
-    @endif
+        @endif
+    </div>
+
+    @error('exportar')
+        <p class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $message }}</p>
+    @enderror
 
     <x-listado.barra etiqueta="Buscar por concepto, pedido, proyecto o cliente" :tamanos="$this->tamanosPagina()"
                      :ordenes="['proyecto' => 'Proyecto', 'concepto' => 'Concepto', 'contratado' => 'Contratado', 'neto' => 'Neto', 'por_facturar' => 'Por facturar', 'por_cobrar' => 'Por cobrar']"

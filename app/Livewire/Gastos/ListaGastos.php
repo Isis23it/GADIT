@@ -6,6 +6,7 @@ use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Livewire\Concerns\ConAccionesMasivas;
 use App\Livewire\Concerns\ConBorrado;
+use App\Livewire\Concerns\ConExportacion;
 use App\Livewire\Concerns\ConListado;
 use App\Models\Categoria;
 use App\Models\Cuenta;
@@ -21,6 +22,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Listado de gastos con filtros (RF-31): orden por fecha descendente, filtros guardados en la URL,
@@ -29,7 +31,7 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Gastos'])]
 class ListaGastos extends Component
 {
-    use ConAccionesMasivas, ConBorrado, ConListado;
+    use ConAccionesMasivas, ConBorrado, ConExportacion, ConListado;
 
     /** Clave pública de la columna => columna de la tabla. */
     private const COLUMNAS = [
@@ -226,6 +228,47 @@ class ListaGastos extends Component
         }
 
         return $fichas;
+    }
+
+    /**
+     * Exporta lo que el listado muestra con sus filtros, búsqueda y orden actuales (RF-07):
+     * hasta 20,000 filas, sin paginar. Si hay más, no se exporta y se pide filtrar.
+     */
+    public function exportar(string $formato): ?StreamedResponse
+    {
+        Gate::authorize('viewAny', Gasto::class);
+
+        $categorias = Categoria::query()->pluck('nombre', 'id')->all();
+        $cuentas = Cuenta::query()->pluck('nombre', 'id')->all();
+        $proyectos = Proyecto::query()->pluck('nombre', 'id')->all();
+
+        $consulta = Gasto::query()->with(['categoria:id,nombre,grupo', 'cuenta:id,nombre', 'proyecto:id,nombre', 'beneficiario:id,nombre']);
+        $this->aplicarBusqueda($consulta, ['gastos.concepto', 'gastos.observaciones']);
+        $this->aplicarFiltros($consulta, $categorias, $cuentas, $proyectos);
+
+        $clave = $this->columnaDeOrden(self::COLUMNAS, 'fecha');
+        $direccion = $this->orden === '' ? 'desc' : ($this->direccion === 'desc' ? 'desc' : 'asc');
+        $consulta->orderBy(self::COLUMNAS[$clave], $direccion)->orderBy('gastos.id', $direccion);
+
+        return $this->descargarListado('gastos', $formato, 'gastos', $consulta, [
+            'Fecha', 'Semana', 'Concepto', 'Importe con IVA', 'IVA incluido', 'Categoría', 'Grupo',
+            'Cuenta', 'Proyecto', 'Beneficiario', 'Revisión', 'UUID CFDI', 'Origen', 'Observaciones',
+        ], fn (Gasto $gasto) => [
+            Formato::fecha($gasto->fecha),
+            SemanaIso::formatear((int) $gasto->semana_iso),
+            $gasto->concepto,
+            (string) $gasto->importe_con_iva,
+            (string) $gasto->iva_incluido,
+            $gasto->categoria?->nombre,
+            $gasto->categoria?->grupo->label(),
+            $gasto->cuenta?->nombre,
+            $gasto->proyecto?->nombre,
+            $gasto->beneficiario?->nombre,
+            $gasto->estatus_revision->label(),
+            $gasto->cfdi_uuid,
+            $gasto->origen === null ? 'Capturado' : 'Importado',
+            $gasto->observaciones,
+        ], [3, 4]);
     }
 
     public function render(): View

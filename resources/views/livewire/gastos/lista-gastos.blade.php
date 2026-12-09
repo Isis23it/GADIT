@@ -1,10 +1,15 @@
 <div>
-    @can('create', \App\Models\Gasto::class)
-        <div class="mb-3 flex justify-end">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <x-listado.exportar />
+        @can('create', \App\Models\Gasto::class)
             <a href="{{ route('gastos.crear') }}"
                class="inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Nuevo gasto</a>
-        </div>
-    @endcan
+        @endcan
+    </div>
+
+    @error('exportar')
+        <p class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $message }}</p>
+    @enderror
 
     @if ($errorBorrado)
         <p class="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{ $errorBorrado }}</p>
