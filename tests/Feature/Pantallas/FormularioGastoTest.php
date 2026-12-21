@@ -175,6 +175,14 @@ it('RN-13: una categoría de obra sin proyecto avisa «Este gasto no tiene proye
     expect(Gasto::count())->toBe(1);
 });
 
+it('RN-13: una categoría que no es de obra sin proyecto no avisa', function () {
+    $this->actingAs(Usuario::factory()->create());
+    $nomina = Categoria::factory()->delGrupo(GrupoCategoria::Nomina)->create();
+
+    llenarGasto(Livewire::test(FormularioGasto::class), ['categoriaId' => $nomina->id])
+        ->assertDontSee('Este gasto no tiene proyecto');
+});
+
 it('RF-30: editar carga el gasto y guarda los cambios', function () {
     $this->actingAs(Usuario::factory()->create());
     $gasto = Gasto::factory()->create(['concepto' => 'Concepto viejo']);

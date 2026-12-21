@@ -66,6 +66,13 @@ it('RF-31: v_gastos_detalle trae los nombres ya resueltos y no muestra los borra
         ->and(GastoDetalle::query()->whereKey($borrado->id)->exists())->toBeFalse();
 });
 
+it('RN-12: subir un adjunto no cambia el estatus de revisión del gasto', function () {
+    $gasto = Gasto::factory()->create();
+    Adjunto::factory()->create(['entidad_id' => $gasto->id]);
+
+    expect($gasto->fresh()->estatus_revision)->toBe(EstatusRevision::SinRevisar);
+});
+
 it('TDD §8: la vista de gastos es de solo lectura', function () {
     $gasto = Gasto::factory()->create();
 
