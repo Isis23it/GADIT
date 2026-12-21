@@ -289,6 +289,15 @@ it('RN-20: captura no puede eliminar gastos', function () {
     expect(Gasto::find($gasto->id))->not->toBeNull();
 });
 
+it('RN-13: un gasto de obra sin proyecto aparece en la cola de RF-33 (filtro «sin proyecto»)', function () {
+    $obra = Categoria::factory()->delGrupo(GrupoCategoria::Obra)->create();
+    Gasto::factory()->create(['concepto' => 'Varilla sin obra', 'categoria_id' => $obra->id]);
+
+    Livewire::actingAs(Usuario::factory()->admin()->create())->test(ListaGastos::class)
+        ->set('filtros.proyecto', 'sin')
+        ->assertSee('Varilla sin obra');
+});
+
 it('RF-81: la lista trae tabla para escritorio y tarjetas para móvil', function () {
     Gasto::factory()->create();
 

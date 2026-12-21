@@ -177,6 +177,19 @@ it('RN-12: un gasto revisado solo lo edita el admin', function () {
     expect($editado->concepto)->toBe('Compra de concreto');
 });
 
+it('RN-12: el admin regresa un gasto revisado a sin_revisar', function () {
+    $admin = Usuario::factory()->admin()->create();
+    $gasto = Gasto::factory()->conEstatus(EstatusRevision::Revisado)->create();
+
+    $editado = (new EditarGasto)->handle($admin, $gasto, (string) $gasto->updated_at, datosDeGasto([
+        'categoria_id' => $gasto->categoria_id,
+        'cuenta_id' => $gasto->cuenta_id,
+        'estatus_revision' => 'sin_revisar',
+    ]));
+
+    expect($editado->estatus_revision)->toBe(EstatusRevision::SinRevisar);
+});
+
 it('RN-25: una fecha ausente se rechaza y no pasa como hoy', function () {
     $usuario = Usuario::factory()->create();
 
