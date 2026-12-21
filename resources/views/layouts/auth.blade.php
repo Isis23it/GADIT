@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'GADIT') }}</title>
+    <title>{{ config('app.name', 'GOG') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -13,7 +13,7 @@
     <main class="flex min-h-screen items-center justify-center px-4 py-12">
         <div class="w-full max-w-[400px]">
             <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold tracking-tight text-gray-900">GADIT</h1>
+                <h1 class="text-3xl font-bold tracking-tight text-gray-900">GOG</h1>
                 <p class="mt-1 text-sm text-gray-500">Control administrativo</p>
             </div>
 

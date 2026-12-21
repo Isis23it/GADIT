@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name', 'GADIT') }}</title>
+    <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name', 'GOG') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -12,7 +12,7 @@
     <div class="flex min-h-screen" x-data="{ menuAbierto: false }" x-on:keydown.escape.window="menuAbierto = false">
         <aside class="hidden w-64 shrink-0 border-r border-gray-200 bg-white lg:block">
             <div class="flex min-h-16 items-center border-b border-gray-200 px-6">
-                <span class="text-xl font-bold tracking-tight text-gray-900">GADIT</span>
+                <span class="text-xl font-bold tracking-tight text-gray-900">GOG</span>
             </div>
             <x-menu-lateral :rol="auth()->user()->rol" />
         </aside>
@@ -24,7 +24,7 @@
                x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
                class="fixed inset-y-0 left-0 z-50 flex w-4/5 max-w-xs flex-col overflow-y-auto bg-white shadow-xl lg:hidden">
             <div class="flex min-h-16 items-center justify-between border-b border-gray-200 pl-6 pr-2">
-                <span class="text-xl font-bold tracking-tight text-gray-900">GADIT</span>
+                <span class="text-xl font-bold tracking-tight text-gray-900">GOG</span>
                 <button type="button" x-on:click="menuAbierto = false" aria-label="Cerrar menú" class="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100">✕</button>
             </div>
             <div x-on:click="if ($event.target.closest('a')) menuAbierto = false" class="flex flex-1 flex-col">

@@ -66,7 +66,7 @@ it('RF-80: el layout principal arma menú del rol, título y contenido', functio
         ->actingAs(new Usuario(['nombre' => 'Luis Gómez', 'rol' => RolUsuario::Consulta]));
 
     $this->view('layouts.app', ['title' => 'Gastos', 'slot' => new HtmlString('<p>Contenido de prueba</p>')])
-        ->assertSee('GADIT')
+        ->assertSee('GOG')
         ->assertSee('Gastos')
         ->assertSee('Luis Gómez')
         ->assertSee('Contenido de prueba', false)
