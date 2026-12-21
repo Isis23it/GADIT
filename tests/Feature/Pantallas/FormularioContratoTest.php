@@ -88,6 +88,14 @@ it('RF-40: una adenda no ofrece crear otra adenda', function () {
         ->assertSee(route('contratos.editar', $adenda), false);
 });
 
+it('RN-09: intentar crear una adenda de una adenda directamente devuelve 404', function () {
+    $padre = Contrato::factory()->create();
+    $adenda = Contrato::factory()->adendaDe($padre)->create();
+
+    $this->actingAs(usuarioDeFormularioContrato())->get(route('contratos.adenda', $adenda))
+        ->assertNotFound();
+});
+
 // ── Alta ─────────────────────────────────────────────────────────────────────
 
 it('RF-40: el alta propone el IVA por defecto y estatus vigente', function () {

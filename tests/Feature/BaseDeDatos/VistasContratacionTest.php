@@ -23,6 +23,50 @@ it('RN-02: la vista calcula retención, subtotal, IVA y total de la factura', fu
         ->and($fila->saldo)->toBe('1044.00');
 });
 
+it('RN-02 B1: factura A5001 (5,029,866.82 sin retención, IVA 16 %)', function () {
+    $factura = Factura::factory()->conImporte('5029866.82')->create();
+
+    $fila = FacturaResumen::findOrFail($factura->id);
+
+    expect($fila->retencion)->toBe('0.00')
+        ->and($fila->subtotal)->toBe('5029866.82')
+        ->and($fila->iva)->toBe('804778.69')
+        ->and($fila->total)->toBe('5834645.51');
+});
+
+it('RN-02 B2: retención del 5 % — el IVA se calcula sobre el subtotal', function () {
+    $factura = Factura::factory()->conImporte('100000.00')->conRetencion('5.00')->create();
+
+    $fila = FacturaResumen::findOrFail($factura->id);
+
+    expect($fila->retencion)->toBe('5000.00')
+        ->and($fila->subtotal)->toBe('95000.00')
+        ->and($fila->iva)->toBe('15200.00')
+        ->and($fila->total)->toBe('110200.00');
+});
+
+it('RN-02: retención del 100 % deja subtotal, IVA y total en cero', function () {
+    $factura = Factura::factory()->conImporte('1000.00')->conRetencion('100.00')->create();
+
+    $fila = FacturaResumen::findOrFail($factura->id);
+
+    expect($fila->retencion)->toBe('1000.00')
+        ->and($fila->subtotal)->toBe('0.00')
+        ->and($fila->iva)->toBe('0.00')
+        ->and($fila->total)->toBe('0.00');
+});
+
+it('RN-02: IVA del 0 % deja el total igual al subtotal', function () {
+    $factura = Factura::factory()->conImporte('1000.00')->create(['iva_pct' => '0.00']);
+
+    $fila = FacturaResumen::findOrFail($factura->id);
+
+    expect($fila->retencion)->toBe('0.00')
+        ->and($fila->subtotal)->toBe('1000.00')
+        ->and($fila->iva)->toBe('0.00')
+        ->and($fila->total)->toBe('1000.00');
+});
+
 it('RN-07: la vista da las cinco situaciones de la factura', function () {
     $porCobrar = Factura::factory()->create();
     $vencida = Factura::factory()->vencida()->create();
