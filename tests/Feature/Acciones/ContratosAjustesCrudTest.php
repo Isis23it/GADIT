@@ -93,6 +93,35 @@ it('DEC-12: Editar* rechaza updated_at obsoleto', function (Closure $ejecutar) {
     'EditarAjuste' => fn () => (new EditarAjuste)->handle(ContratoAjuste::factory()->create(), '2000-01-01 00:00:00', ['concepto' => 'x']),
 ]);
 
+// ── RN-09 ─────────────────────────────────────────────────────────────────────
+
+it('RN-09: CrearContrato rechaza contrato_padre_id y fuerza tipo=Contrato', function () {
+    $padre = Contrato::factory()->create();
+    $proyecto = Proyecto::factory()->create();
+
+    expect(fn () => (new CrearContrato)->handle([
+        'proyecto_id' => $proyecto->id,
+        'contrato_padre_id' => $padre->id,
+        'concepto' => 'No puede tener padre',
+        'importe' => '1000.00',
+        'iva_pct' => '16.00',
+        'estatus' => 'vigente',
+    ]))->toThrow(ReglaDeNegocioException::class, 'contrato padre');
+
+    // tipo siempre queda forzado a 'contrato' aunque el llamador mande otro
+    $contrato = (new CrearContrato)->handle([
+        'proyecto_id' => $proyecto->id,
+        'concepto' => 'Contrato normal',
+        'importe' => '1000.00',
+        'iva_pct' => '16.00',
+        'estatus' => 'vigente',
+        'tipo' => 'adenda',
+    ]);
+
+    expect($contrato->tipo)->toBe(TipoContrato::Contrato)
+        ->and($contrato->contrato_padre_id)->toBeNull();
+});
+
 // ── CrearAdenda: fija tipo y contrato_padre_id automáticamente ───────────────
 
 it('CrearAdenda fija tipo=Adenda y contrato_padre_id', function () {

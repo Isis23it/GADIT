@@ -80,6 +80,11 @@ class FormularioContrato extends Component
         }
 
         if ($this->modo === 'adenda') {
+            // RN-09: solo los contratos de tipo 'contrato' pueden tener adendas.
+            if ($contrato->tipo !== TipoContrato::Contrato) {
+                abort(404);
+            }
+
             Gate::authorize('create', Contrato::class);
             $this->abrirFormulario();
             $this->padreId = $contrato->id;
