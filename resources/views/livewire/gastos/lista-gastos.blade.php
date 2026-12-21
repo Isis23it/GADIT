@@ -156,10 +156,10 @@
         </x-listado.vacio>
     @else
         {{-- Escritorio y tableta: tabla (RF-81) --}}
-        <div class="mt-3 hidden overflow-x-auto rounded-lg border border-gray-200 bg-white md:block lg:overflow-visible">
+        <div class="mt-3 hidden overflow-x-auto rounded-lg border border-gray-200 bg-white md:block">
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <caption class="sr-only">Lista de gastos</caption>
-                <thead class="bg-gray-50 text-left text-gray-600 lg:sticky lg:top-0">
+                <thead class="bg-gray-50 text-left text-gray-600">
                     <tr>
                         @can('create', \App\Models\Gasto::class)
                             <th scope="col" class="w-12 px-2 py-0">
