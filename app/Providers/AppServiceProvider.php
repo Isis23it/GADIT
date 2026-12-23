@@ -65,7 +65,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ContratoAjuste::class, ContratoAjustePolicy::class);
         Gate::policy(Factura::class, FacturaPolicy::class);
         Gate::policy(Cobro::class, CobroPolicy::class);
-        Gate::policy(Proveedor::class, ProveedorPolicy::class);
         Gate::policy(DatoBancario::class, DatoBancarioPolicy::class);
     }
 }

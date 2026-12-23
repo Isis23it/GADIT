@@ -3,6 +3,7 @@
 namespace App\Actions\DatosBancarios;
 
 use App\Actions\Action;
+use App\Exceptions\ReglaDeNegocioException;
 use App\Models\DatoBancario;
 use App\Support\Clabe;
 
@@ -12,6 +13,15 @@ class CrearDatoBancario extends Action
     public function handle(array $datos): DatoBancario
     {
         $datos['clabe'] = Clabe::limpiar($datos['clabe']);
+
+        if (! Clabe::esValida($datos['clabe'])) {
+            throw new ReglaDeNegocioException('La CLABE no es válida. Revisa los 18 dígitos.');
+        }
+
+        if (strlen($datos['banco']) > 50) {
+            throw new ReglaDeNegocioException('El banco no puede exceder 50 caracteres.');
+        }
+
         $datos['clabe_ultimos4'] = Clabe::ultimos4($datos['clabe']);
 
         return $this->transaccion(function () use ($datos) {
@@ -34,6 +44,6 @@ class CrearDatoBancario extends Action
             ? $q->where('proveedor_id', $proveedorId)
             : $q->where('persona_id', $personaId);
 
-        $q->update(['principal' => false]);
+        $q->get()->each->update(['principal' => false]);
     }
 }
