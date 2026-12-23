@@ -363,6 +363,19 @@ it('RN-24: una cuenta cancelada no bloquea y reactivar nunca se bloquea', functi
     expect($proveedor->fresh()->activo)->toBeTrue();
 });
 
+it('RN-24: el admin puede dar de alta un proveedor inactivo, porque aún no tiene cuentas por pagar', function () {
+    $admin = Usuario::factory()->admin()->create();
+
+    Livewire::actingAs($admin)->test(Proveedores::class)
+        ->call('abrir')
+        ->set('nombre', 'Proveedor en pausa')
+        ->set('activo', false)
+        ->call('guardar')
+        ->assertHasNoErrors();
+
+    expect(Proveedor::firstWhere('nombre', 'Proveedor en pausa')->activo)->toBeFalse();
+});
+
 it('RN-24: captura y consulta no pueden desactivar un proveedor', function (RolUsuario $rol) {
     $proveedor = Proveedor::factory()->create();
 

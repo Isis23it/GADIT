@@ -39,6 +39,9 @@ class Proveedores extends Component
     #[Locked]
     public ?int $proveedorId = null;
 
+    /** Caché por petición del proveedor en edición (no se guarda entre peticiones). */
+    private ?Proveedor $proveedorCargado = null;
+
     public string $nombre = '';
 
     public ?string $rfc = null;
@@ -61,13 +64,14 @@ class Proveedores extends Component
             'telefono' => ['nullable', 'string', 'max:30'],
             'diasCredito' => ['nullable', 'integer', 'min:0', 'max:365'],
             // Desactivar desde el formulario aplica el mismo bloqueo de RN-24 que el botón de la fila.
+            // Un proveedor nuevo aún no tiene cuentas por pagar, así que darlo de alta inactivo no se bloquea.
             'activo' => ['boolean', function (string $atributo, mixed $valor, \Closure $fallar): void {
                 if ($valor !== false || $this->proveedorId === null) {
                     return;
                 }
 
-                $proveedor = Proveedor::find($this->proveedorId);
-                $motivos = $proveedor !== null && $proveedor->activo ? $proveedor->bloqueosParaDesactivar() : [];
+                $proveedor = $this->proveedorEnEdicion();
+                $motivos = $proveedor->activo ? $proveedor->bloqueosParaDesactivar() : [];
 
                 if ($motivos !== []) {
                     $fallar(self::mensajeDeBloqueo($motivos));
@@ -168,7 +172,7 @@ class Proveedores extends Component
         if ($this->proveedorId === null) {
             Gate::authorize('create', Proveedor::class);
         } else {
-            Gate::authorize('update', Proveedor::findOrFail($this->proveedorId));
+            Gate::authorize('update', $this->proveedorEnEdicion());
         }
 
         $this->nombre = trim($this->nombre);
@@ -176,6 +180,18 @@ class Proveedores extends Component
         $this->telefono = $this->limpio($this->telefono);
         $this->diasCredito = $this->limpio($this->diasCredito);
         $this->notas = $this->limpio($this->notas);
+    }
+
+    /** El proveedor que se edita, consultado una sola vez por petición (autorizar, validar y guardar). */
+    private function proveedorEnEdicion(): Proveedor
+    {
+        $id = $this->proveedorId ?? throw new \LogicException('No hay un proveedor en edición.');
+
+        if ($this->proveedorCargado?->id !== $id) {
+            $this->proveedorCargado = Proveedor::findOrFail($id);
+        }
+
+        return $this->proveedorCargado;
     }
 
     private function limpio(?string $valor, bool $mayusculas = false): ?string
@@ -216,7 +232,7 @@ class Proveedores extends Component
                 return;
             }
 
-            (new EditarProveedor)->handle(Proveedor::findOrFail($this->proveedorId), (string) $this->actualizadoEn, $columnas);
+            (new EditarProveedor)->handle($this->proveedorEnEdicion(), (string) $this->actualizadoEn, $columnas);
         };
     }
 
