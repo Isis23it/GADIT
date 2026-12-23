@@ -2,12 +2,14 @@
 
 namespace App\Actions\Gastos;
 
+use App\Enums\EstatusCuentaPorPagar;
 use App\Enums\EstatusRevision;
 use App\Enums\GrupoCategoria;
 use App\Enums\RolUsuario;
 use App\Exceptions\ReglaDeNegocioException;
 use App\Models\Categoria;
 use App\Models\Cuenta;
+use App\Models\CuentaPorPagar;
 use App\Models\Persona;
 use App\Models\Proyecto;
 use App\Models\Usuario;
@@ -146,6 +148,14 @@ final class ReglasDeGasto
 
         if (filled($datos['beneficiario_id'] ?? null) && ! Persona::query()->whereKey($datos['beneficiario_id'])->exists()) {
             throw new ReglaDeNegocioException('El beneficiario debe existir');
+        }
+
+        if (filled($datos['cuenta_por_pagar_id'] ?? null)) {
+            $cxp = CuentaPorPagar::query()->find($datos['cuenta_por_pagar_id']);
+
+            if ($cxp === null || $cxp->estatus === EstatusCuentaPorPagar::Cancelada) {
+                throw new ReglaDeNegocioException('La cuenta por pagar debe existir y estar vigente.');
+            }
         }
 
         $pideBeneficiario = in_array($categoria->grupo, [GrupoCategoria::Comisiones, GrupoCategoria::RepartoUtilidad], true);
