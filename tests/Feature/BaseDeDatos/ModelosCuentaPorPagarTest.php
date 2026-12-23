@@ -66,7 +66,7 @@ it('TDD §8: v_cuentas_por_pagar es de solo lectura', function () {
     CuentaPorPagarResumen::query()->firstOrFail()->save();
 })->throws(LogicException::class);
 
-it('RN-16: saldo = total − pagado y los gastos borrados no cuentan', function () {
+it('RN-16: saldo = total − pagado', function () {
     $cxp = CuentaPorPagar::factory()->conIva('8000.00')->create(['importe' => '50000.00']);
 
     $categoriaId = DB::table('categorias')->insertGetId(['nombre' => 'TEST-pago-saldo', 'grupo' => 'otros', 'activa' => true]);

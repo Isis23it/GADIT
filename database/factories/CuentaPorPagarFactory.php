@@ -4,8 +4,8 @@ namespace Database\Factories;
 
 use App\Enums\EstatusCuentaPorPagar;
 use App\Models\CuentaPorPagar;
-use App\Models\Proyecto;
 use App\Models\Proveedor;
+use App\Models\Proyecto;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<CuentaPorPagar> */
