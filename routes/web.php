@@ -8,6 +8,7 @@ use App\Livewire\Auth\RestablecerContrasena;
 use App\Livewire\Catalogos\Categorias;
 use App\Livewire\Catalogos\Clientes;
 use App\Livewire\Catalogos\Cuentas;
+use App\Livewire\Dinero\EstadoCuenta;
 use App\Livewire\Catalogos\Personas;
 use App\Livewire\Catalogos\Proveedores;
 use App\Livewire\Catalogos\Proyectos;
@@ -66,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/personas', Personas::class)->name('personas')->middleware('can:viewAny,'.Persona::class);
     Route::livewire('/categorias', Categorias::class)->name('categorias')->middleware('can:viewAny,'.Categoria::class);
     Route::livewire('/cuentas', Cuentas::class)->name('cuentas')->middleware('can:viewAny,'.Cuenta::class);
+    Route::livewire('/cuentas/{cuenta}/estado', EstadoCuenta::class)->name('cuentas.estado')->middleware('can:view,cuenta');
     Route::livewire('/contratos', ListaContratos::class)->name('contratos')->middleware('can:viewAny,'.Contrato::class);
     Route::livewire('/contratos/crear', FormularioContrato::class)->name('contratos.crear')->middleware('can:create,'.Contrato::class);
     Route::livewire('/contratos/{contrato}', DetalleContrato::class)->name('contratos.ver')->middleware('can:view,contrato');
