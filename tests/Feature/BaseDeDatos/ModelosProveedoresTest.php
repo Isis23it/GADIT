@@ -104,6 +104,20 @@ it('RN-24: bloqueosParaDesactivar detecta cuentas por pagar con saldo', function
     expect($proveedor->bloqueosParaDesactivar())->not->toBeEmpty();
 });
 
+it('RN-24: una cuenta cancelada no bloquea la desactivación del proveedor', function () {
+    $proveedor = Proveedor::factory()->create();
+
+    DB::table('cuentas_por_pagar')->insert([
+        'proveedor_id' => $proveedor->id,
+        'fecha' => '2026-01-01',
+        'importe' => '5000.00',
+        'iva' => '800.00',
+        'estatus' => 'cancelada',
+    ]);
+
+    expect($proveedor->bloqueosParaDesactivar())->toBeEmpty();
+});
+
 it('TDD §18: las fábricas ofrecen estados con nombre', function () {
     expect(Proveedor::factory()->inactivo()->create()->activo)->toBeFalse()
         ->and(DatoBancario::factory()->principal()->create()->principal)->toBeTrue()

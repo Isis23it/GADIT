@@ -52,7 +52,7 @@ class Proveedor extends Model
     {
         $motivos = [];
 
-        if (DB::table('v_cuentas_por_pagar')->where('proveedor_id', $this->id)->whereRaw('saldo > 0.01')->exists()) {
+        if (DB::table('v_cuentas_por_pagar')->where('proveedor_id', $this->id)->where('estatus', 'vigente')->whereRaw('saldo > 0.01')->exists()) {
             $motivos[] = 'tiene cuentas por pagar con saldo';
         }
 
