@@ -7,8 +7,10 @@ use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\ContratoAjuste;
 use App\Models\Cuenta;
+use App\Models\DatoBancario;
 use App\Models\Factura;
 use App\Models\Persona;
+use App\Models\Proveedor;
 use App\Models\Proyecto;
 use App\Models\Usuario;
 
@@ -65,14 +67,14 @@ return [
     ['modulo' => 'gastos', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
 
     // ── Proveedores y cuentas por pagar ──────────────────────────────────────
-    ['modulo' => 'proveedores', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'proveedores', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'proveedores', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'proveedores', 'rol' => RolUsuario::Admin,    'modelo' => Proveedor::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],
+    ['modulo' => 'proveedores', 'rol' => RolUsuario::Captura,  'modelo' => Proveedor::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update'], 'no_puede' => ['delete', 'restore']],
+    ['modulo' => 'proveedores', 'rol' => RolUsuario::Consulta, 'modelo' => Proveedor::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore']],
 
     // ── Datos bancarios ──────────────────────────────────────────────────────
-    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Admin,    'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Captura,  'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
-    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Consulta, 'modelo' => null, 'ruta' => null, 'livewire' => null, 'puede' => [], 'no_puede' => []],
+    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Admin,    'modelo' => DatoBancario::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore', 'viewFullClabe'], 'no_puede' => []],
+    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Captura,  'modelo' => DatoBancario::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'viewFullClabe'], 'no_puede' => ['delete', 'restore']],
+    ['modulo' => 'datos_bancarios', 'rol' => RolUsuario::Consulta, 'modelo' => DatoBancario::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view'], 'no_puede' => ['create', 'update', 'delete', 'restore', 'viewFullClabe']],
 
     // ── Personas ─────────────────────────────────────────────────────────────
     ['modulo' => 'personas', 'rol' => RolUsuario::Admin,    'modelo' => Persona::class, 'ruta' => null, 'livewire' => null, 'puede' => ['viewAny', 'view', 'create', 'update', 'delete', 'restore'], 'no_puede' => []],

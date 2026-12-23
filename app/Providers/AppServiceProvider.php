@@ -9,6 +9,7 @@ use App\Models\Cobro;
 use App\Models\Contrato;
 use App\Models\ContratoAjuste;
 use App\Models\Cuenta;
+use App\Models\DatoBancario;
 use App\Models\Factura;
 use App\Models\Gasto;
 use App\Models\Persona;
@@ -22,6 +23,7 @@ use App\Policies\CobroPolicy;
 use App\Policies\ContratoAjustePolicy;
 use App\Policies\ContratoPolicy;
 use App\Policies\CuentaPolicy;
+use App\Policies\DatoBancarioPolicy;
 use App\Policies\FacturaPolicy;
 use App\Policies\GastoPolicy;
 use App\Policies\PersonaPolicy;
@@ -63,5 +65,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ContratoAjuste::class, ContratoAjustePolicy::class);
         Gate::policy(Factura::class, FacturaPolicy::class);
         Gate::policy(Cobro::class, CobroPolicy::class);
+        Gate::policy(DatoBancario::class, DatoBancarioPolicy::class);
     }
 }
