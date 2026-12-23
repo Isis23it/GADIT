@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use Database\Factories\PersonaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,6 +37,12 @@ class Persona extends Model
             'es_socio' => 'boolean',
             'activo' => 'boolean',
         ];
+    }
+
+    /** @return HasMany<DatoBancario, $this> */
+    public function datosBancarios(): HasMany
+    {
+        return $this->hasMany(DatoBancario::class);
     }
 
     /**
