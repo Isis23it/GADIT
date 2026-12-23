@@ -33,6 +33,7 @@ class Proveedor extends Model
     protected function casts(): array
     {
         return [
+            'dias_credito' => 'integer',
             'activo' => 'boolean',
         ];
     }
